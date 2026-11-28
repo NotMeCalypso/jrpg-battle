@@ -1,0 +1,106 @@
+# JRPG Battle Screen (Foundry VTT v13+, system agnostic)
+
+A retro 16-bit battle screen drawn as an overlay on top of the current scene. No scene switching.
+
+## Install
+**From Foundry:** *Add-on Modules → Install Module*, paste this Manifest URL at the bottom and click Install:
+
+`https://github.com/NotMeCalypso/jrpg-battle/releases/latest/download/module.json`
+
+**Manually:** download `jrpg-battle-vX.Y.Z.zip` from the [latest release](https://github.com/NotMeCalypso/jrpg-battle/releases/latest) and unzip it into a new folder named `Data/modules/jrpg-battle/` (the files go directly inside that folder).
+
+Then restart Foundry and enable the module in your world.
+
+## Set up (once)
+**Settings → Module Settings → JRPG Battle Screen → Configure Backdrops.**
+Add as many backdrops as you like: name, image (16:9 works best), optional looping battle music and volume.
+Also in Module Settings: **Show Lower Windows** (turn off if another module draws the enemy list / party status; sprite positions are kept), add-to-combat and token cleanup toggles, default layout, default transition, victory fanfare, pixel scaling, scanlines, font.
+
+## Per scene
+1. Open the **Token controls** toolbar and click the dragon icon (**JRPG Battle Setup**).
+2. Build the **Party** and **Enemies** lists any of these ways:
+   * pick from the **Actors** browser at the bottom (search, filter PCs / NPCs, `+ Party` / `+ Enemy`);
+   * drag actors from the sidebar Actors directory onto a list;
+   * select tokens already on the map and click **Add selected tokens**;
+   * **Add all player characters**, or **Auto-detect** from tokens already on the map.
+   Enemy actors have a quantity box (adding the same enemy again raises it). List order is the slot order.
+3. Pick a backdrop, layout and transition, then **Save**. These are remembered for that scene.
+
+### Tokens and combat
+Foundry's combat tracker only works with tokens, so actors you add from the list get a **temporary invisible, locked token**
+parked in the top-left corner of the scene when the battle starts. A PC who already has a token on the map uses that token instead.
+Participants are added to the combat tracker automatically (you still roll initiative and start combat yourself).
+Temporary tokens are deleted when the battle ends. Both behaviours can be switched off in settings.
+
+## Run a battle
+* Click **Start Battle** in the setup window, use the lightning-bolt toolbar button, or answer *Yes* when Foundry
+  asks if you want the battle screen as you begin combat.
+* Everyone sees the same screen. HP/MP come from each token's **bar 1 / bar 2**, so any system works.
+* **Initiative aware.** The screen follows Foundry's combat tracker live: a turn-order strip on the right edge
+  (starting with whoever is acting, round counter, initiative numbers for the GM only, hidden combatants hidden from players),
+  a "Name's turn" / "Round N" banner when the tracker advances, and the active combatant steps forward.
+  Click a portrait in the strip to target that token (Ctrl-click to select it). Rolling initiative, reordering, defeating or skipping
+  combatants in the tracker all update the screen. Combatants added to or removed from the tracker mid-battle
+  (reinforcements) join or leave the screen automatically.
+* Combat turns highlight the active combatant. Targeted tokens, enemies and party members alike, get a pointing hand. Damage and healing numbers
+  pop up automatically. Defeated enemies dissolve, defeated allies fall over.
+* The GM bar has a **Start Battle** button (before Command) while the combat has not started: it starts the Foundry combat (round 1), creating the combat first with everyone on screen if there is none, so turns can begin without opening the combat tracker. It disappears once the combat is running.
+* While the battle screen is open, Foundry's own interface (scene controls, scene navigation, macro hotbar, player list, pause banner) is hidden; the right-hand sidebar stays. It all returns when the battle ends. Personal setting *Hide Foundry Interface During Battle* turns this off.
+* Party rows show HP, MP and, in Fabula Ultima, IP (Inventory Points, the item slots), in both the classic and Dragon Quest layouts. In Fabula Ultima the values are read from the character's own resources; other systems use the token's first two bars (HP, MP) and have no IP.
+* Window and button colours can be changed in the module settings (*Window and Button Colour*): automatic (classic blue / Dragon Quest black, blue buttons), blue, black, red, green, dark gray or purple. It applies to a battle screen that is already open.
+* What characters and NPCs do is announced at the top of the screen by name, as the enemy names are ("Sword", "Unarmed Strike", "Guard", "Heal"...). The name is read from the chat card the system creates, so it is the name on the character sheet. Setting *Show Actions on Screen*.
+* Tokens bob while idle; the setting *Bouncing Tokens* turns that off (hit shakes, turn steps and defeat effects stay).
+* With the *Current Scene* backdrop, the canvas is panned and zoomed so the scene's image fills the whole screen (and put back afterwards). Setting *Fit Scene to Screen*.
+* **Animated sprites.** Each actor can have a sprite per event: idle, preparing action (their turn), attack, guard, cast spell, take damage and defeated, each as a GIF or a spritesheet. Set them up under module settings > *Animated Sprites*, from the *Battle Sprites* button in an actor sheet's header, or the Actors directory's right-click menu. When you choose a spritesheet its grid is detected automatically (frame width and height, sprites per row and per column) and every frame that has something in it is picked. All of those fields stay editable, and *Auto-detect* runs the detection again. The sheet is shown with a grid over it: click a frame to pick or drop it, drag across frames to pick several, or shift-click for a range; frames play in the order they were picked (shown as numbers on the frames), so you can choose exactly the frames you want, in any order, plus the frames per second. Attack, guard, cast and take damage play once and return to idle; defeated plays once and stays on its last frame. An action counts as Guard if it is named Guard, Defend, Block or similar, as a spell if its item type is a spell, as an item if it is a consumable, and as an attack otherwise. Extra states: *Afflicted* loops while the character has a negative status (Slow, Dazed, Weak, Shaken, Enraged, Poisoned and similar), *Crisis* loops at half HP or less, *Use item* plays for consumables, and *Victory* loops for the party members left standing when the battle is won. When several apply the order is: defeated, victory, a one-time action or hit, afflicted, crisis, preparing, idle. Each event in the editor can be collapsed with the arrow beside its name (or all at once with *Collapse all*), so long sheets do not get in the way. Events without a sprite keep the token image. A unit with animated sprites has the idle bounce turned off.
+* Status effects (conditions, buffs, timed effects) show as small icons under each sprite and after the name in the party list; hover one for its name. Defeated tokens hide them.
+* Click any token (enemy or party member, yourself included) to target it; Shift-click adds more targets, and clicking a target again clears it. Players and the GM can all target anyone. Ctrl-click selects a token you own. Double-click opens an owned actor sheet.
+* **Victory!** (top-right, GM only) shows the victory screen and fanfare with optional reward text.
+  **Continue** (or **End Battle**) plays the transition out and returns to the map.
+
+## Command menu (Token Action HUD)
+Pick what a character does from the actions the game system offers, in the battle screen's own windows (Attack, Skill, Spell, Items...). The module has no system knowledge of its own: it shows the menu that **Token Action HUD** builds for the selected token and hands your choice back to Token Action HUD to run, so every action behaves exactly like that HUD's own button.
+
+**Fabula Ultima:** the module detects it. Install and enable both **Token Action HUD Core** and **Token Action HUD for Fabula Ultima** and the menu appears. If either is missing in a Fabula Ultima game, the GM gets a one-time reminder. Other systems work the same way as long as they have a Token Action HUD module. These are optional (recommended), so the battle screen still works without them in any system.
+
+How it works at the table:
+- **Opens by itself** on a character's turn for their player, and on an NPC's turn for the GM. The GM also gets it for a character whose player is not connected.
+- **Open it any time** by right-clicking a sprite, a party row or a turn portrait of a character you control (the GM can right-click anyone). The GM's **Command** button opens it for whoever's turn it is.
+- **Mouse or keyboard:** click, or Up/Down to move the pointer, Enter or Right to pick, Escape, Backspace or Left to go back. Right-clicking an action does what Token Action HUD's right-click does (usually opening the item).
+- The first list is the HUD's categories; picking one lists its actions, with the HUD's sub-groups as headings, costs on the right and a description at the bottom as you move over an action. A dot marks active toggles.
+- **Targets:** click tokens on the battle screen to target them (enemies or party members, so heals and buffs work too); the window shows the current target at the bottom and actions use it. Pick targets first, then the action. Buttons on chat cards (apply damage, apply an effect...) also act on those targets: many systems apply them to the *selected* token, which is the acting character while the menu is open, so the module swaps in your targets for the moment of the click (personal setting *Chat Buttons Use Battle Screen Targets*).
+- Final Fantasy layout: the window takes the enemy list's place at the bottom left. Dragon Quest layout: top left.
+- The menu follows Token Action HUD's layout. Use that module's layout editor to rename, reorder or hide categories and actions.
+- Token Action HUD's own bar is hidden while the battle screen is open (a personal setting).
+
+Settings: turn the menu on or off (world), open on my turn, what to do after an action (back to the first list, stay, or close), keyboard controls, and hiding Token Action HUD's bar (all personal).
+
+Macros: `game.modules.get("jrpg-battle").api.openCommands()` opens it for whoever's turn it is, or pass a token id. `api.commandStatus()` returns `null` when the menu is usable, otherwise why not.
+
+## Turns on the battle screen
+You can start and end turns without opening the combat tab.
+- **Party rows:** a small button beside a character's name shows what they can do right now: **Start** (their turn can begin), **End** (their turn is running, highlighted) or, in Fabula Ultima, a dashed **Out of turn** when it is the other side's turn (it asks for confirmation). Nothing shows when there is nothing to do, and players only see buttons for characters they own.
+- **Command window:** open it for any character (right-click, or the GM's **Command** button) and its footer carries the same button, so NPCs are started and ended there too. Starting a turn opens the menu for that character by itself.
+- **GM bar:** an **End Turn** button appears while a turn is running.
+- **Fabula Ultima** (recognised by its combat, which has no initiative order): the side whose turn it is picks anyone with turns left; the turn is started and ended through the system's own `startTurn` and `endTurn`, so players' requests reach the GM the way the combat tab's do, and defeated combatants ask first.
+- **Other systems** use standard Foundry combat: the GM can make anyone current, and whoever's turn it is can end it.
+
+## Backdrops
+Pick one when you start a battle (Set Up Battle) or define your own with a name, music and volume (module settings, Backdrops).
+- **Built-in, nothing to install:** Plains (the original sky and grass), Forest, Desert, Mountains, Snowfield, Seaside, Cave, Dungeon and Night Meadow, drawn in flat banded colours with a high horizon (about a fifth of the screen), so the back wall or sky is a narrow strip and every token stands on the ground. The horizon is the `HORIZON` constant at the top of `scripts/stock.js`.
+- **Current Scene (darkened):** shows the scene's own map behind the battle under a dark veil. The veil's strength is a setting (0 to 0.8, default 0.35) and each backdrop of your own that uses it can set its own. Token artwork is hidden while it is up so characters aren't shown twice; turn that off in the module settings if you prefer. Everything returns when the battle ends.
+- Your own backdrops can now use any of these: choose **Custom image**, a stock scene or **Current Scene** in the Background dropdown (existing backdrops keep working unchanged).
+
+## Macro API
+```js
+const api = game.modules.get("jrpg-battle").api;
+api.start({ layout: "dq", transition: "swirl" });
+api.victory("Gained 450 XP\nFound 120 gold");
+api.end();
+api.openSetup();
+```
+
+Built-in backdrop ids for `api.start({ backdropId })`: `__default` (plains), `__stock_forest`, `__stock_desert`, `__stock_mountains`, `__stock_snow`, `__stock_seaside`, `__stock_cave`, `__stock_dungeon`, `__stock_night`, and `__scene` (the current scene, darkened).
+
+## Troubleshooting
+* Overlay sits above/below Foundry's UI wrongly: change `--jrpg-z` at the top of `styles/jrpg-battle.css`.
+* No HP showing: make sure the token has a bar 1 attribute configured.

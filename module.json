@@ -1,0 +1,48 @@
+{
+  "id": "jrpg-battle",
+  "title": "JRPG Battle Screen",
+  "description": "A retro 16-bit JRPG battle screen overlay for Foundry VTT. Pick a backdrop, play a cute screen transition, and see your party and enemies arranged Final Fantasy or Dragon Quest style, with battle music and a victory screen. In games with a Token Action HUD module (including Fabula Ultima) it adds a JRPG command menu for the acting character.",
+  "version": "0.8.1",
+  "compatibility": {
+    "minimum": "13",
+    "verified": "13"
+  },
+  "authors": [
+    {
+      "name": "NotMe"
+    }
+  ],
+  "url": "https://github.com/NotMeCalypso/jrpg-battle",
+  "manifest": "https://github.com/NotMeCalypso/jrpg-battle/releases/latest/download/module.json",
+  "download": "https://github.com/NotMeCalypso/jrpg-battle/releases/download/v0.8.1/jrpg-battle-v0.8.1.zip",
+  "bugs": "https://github.com/NotMeCalypso/jrpg-battle/issues",
+  "changelog": "https://github.com/NotMeCalypso/jrpg-battle/blob/main/CHANGELOG.md",
+  "readme": "https://github.com/NotMeCalypso/jrpg-battle/blob/main/README.md",
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/jrpg-battle.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "relationships": {
+    "recommends": [
+      {
+        "id": "token-action-hud-core",
+        "type": "module",
+        "reason": "Powers the command menu: the list of actions each character or NPC can choose from."
+      },
+      {
+        "id": "token-action-hud-fu",
+        "type": "module",
+        "reason": "Adds Fabula Ultima's actions to Token Action HUD (needed for the command menu in Fabula Ultima games)."
+      }
+    ]
+  }
+}

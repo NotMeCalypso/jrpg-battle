@@ -1,0 +1,343 @@
+{
+  "JRPGBATTLE": {
+    "Layout": {
+      "ff": "Classic Final Fantasy (enemies left, party right)",
+      "dq": "Dragon Quest (enemies upper middle, party boxes below)"
+    },
+    "Transition": {
+      "random": "Random",
+      "flash": "Flash + spiral blocks",
+      "swirl": "Swirl zoom",
+      "mosaic": "Mosaic dissolve"
+    },
+    "Color": {
+      "auto": "Automatic (classic blue, Dragon Quest black)",
+      "blue": "Blue",
+      "black": "Black",
+      "red": "Red",
+      "green": "Green",
+      "gray": "Dark gray",
+      "purple": "Purple"
+    },
+    "Settings": {
+      "backdropMenu": {
+        "Name": "Battle Backdrops",
+        "Label": "Configure Backdrops",
+        "Hint": "Add the backdrop images (and optional battle music) you can choose from when a battle starts."
+      },
+      "defaultLayout": {
+        "Name": "Default Layout",
+        "Hint": "Which screen arrangement new battles use by default. You can still change it per battle."
+      },
+      "defaultTransition": {
+        "Name": "Default Transition",
+        "Hint": "The retro effect played when a battle starts and ends."
+      },
+      "promptOnCombat": {
+        "Name": "Offer Battle Screen When Combat Starts",
+        "Hint": "When you begin a Foundry combat, ask whether to open the battle screen too."
+      },
+      "victorySound": {
+        "Name": "Victory Fanfare",
+        "Hint": "Optional audio file played once when you trigger the victory screen."
+      },
+      "pixelated": {
+        "Name": "Pixelated Scaling",
+        "Hint": "Scale backdrops and sprites with hard pixel edges instead of smoothing. Best for pixel art."
+      },
+      "scanlines": {
+        "Name": "CRT Scanlines",
+        "Hint": "Draw faint scanlines over the battle screen."
+      },
+      "mirrorParty": {
+        "Name": "Mirror Party Sprites",
+        "Hint": "Flip party sprites horizontally in the Final Fantasy layout so they face the enemies."
+      },
+      "themeColor": {
+        "Name": "Window and Button Colour",
+        "Hint": "Colour of the battle screen's windows, buttons and turn icons. Automatic keeps each layout's own look: blue windows in the classic layout, black windows in the Dragon Quest layout, and blue buttons in both. Changes apply to a battle screen that is already open."
+      },
+      "tokenBounce": {
+        "Name": "Bouncing Tokens",
+        "Hint": "Tokens bob up and down while idle, like a classic JRPG. Turn this off to keep them still. The hit shake, the step forward on a turn and the defeat effects stay. Applies to a battle screen that is already open."
+      },
+      "showActions": {
+        "Name": "Show Actions on Screen",
+        "Hint": "When a character or NPC in the battle uses something (an attack, a skill, a spell, Guard...), its name is shown at the top of the screen like the enemy names. It is taken from the chat card, so it is named as it is on the character sheet."
+      },
+      "hideEnemyNames": {
+        "Name": "Hide Enemy Names From Players",
+        "Hint": "Show ??? instead of enemy names to non-GM users."
+      },
+      "fontFamily": {
+        "Name": "Battle Font",
+        "Hint": "CSS font-family used on the battle screen. Any font installed on the client or added in Foundry's Font settings works, e.g. a pixel font."
+      },
+      "playMusic": {
+        "Name": "Play Battle Music",
+        "Hint": "Personal setting. Turn off to silence battle music and the victory fanfare on your client."
+      },
+      "showLowerUI": {
+        "Name": "Show Lower Windows",
+        "Hint": "Show the enemy name list and party status windows at the bottom of the battle screen. Turn this off if another module handles that part; sprite positions are kept. In the Dragon Quest layout, party sprites then line the bottom of the screen. Applies to the next battle."
+      },
+      "autoAddToCombat": {
+        "Name": "Add Participants to Combat",
+        "Hint": "When a battle starts, add the party and enemy tokens to the Foundry combat tracker (creating a combat if needed). You still roll initiative and begin combat yourself."
+      },
+      "cleanupTokens": {
+        "Name": "Delete Created Tokens After Battle",
+        "Hint": "Actors you add from the Battle Setup list get temporary invisible tokens so Foundry's combat tracker can use them. Delete those tokens when the battle ends."
+      },
+      "showTurnOrder": {
+        "Name": "Show Turn Order",
+        "Hint": "Show a strip of portraits on the right edge following Foundry's combat tracker. It starts with whoever is acting and shows initiative numbers to the GM only."
+      },
+      "announceTurns": {
+        "Name": "Announce Turns",
+        "Hint": "Briefly show \"Name's turn\" and the round number when the combat tracker advances."
+      },
+      "followCombat": {
+        "Name": "Follow Combat Tracker Roster",
+        "Hint": "Combatants added to the combat tracker mid-battle (reinforcements) appear on the battle screen; ones removed from it disappear."
+      },
+      "commandMenu": {
+        "Name": "Command Menu (Token Action HUD)",
+        "Hint": "Show a command window for the acting character, listing the actions the game system offers (Attack, Skill, Spell, Items...) through Token Action HUD. Needs Token Action HUD Core; Fabula Ultima also needs Token Action HUD for Fabula Ultima."
+      },
+      "commandAutoOpen": {
+        "Name": "Open the Command Menu On My Turn",
+        "Hint": "Personal setting. Opens the menu by itself when it is your character's turn (or, for the GM, an NPC's). You can always open it by right-clicking a sprite, a party row or a turn portrait."
+      },
+      "commandAfterAction": {
+        "Name": "After Choosing an Action",
+        "Hint": "Personal setting. What the command menu does once you have picked an action."
+      },
+      "commandKeyboard": {
+        "Name": "Command Menu Keyboard Controls",
+        "Hint": "Personal setting. Arrow keys move the pointer, Enter picks, Escape or Backspace goes back."
+      },
+      "hideFoundryUI": {
+        "Name": "Hide Foundry Interface During Battle",
+        "Hint": "Personal setting. While a battle screen is open, hides the scene controls, scene navigation, macro hotbar, player list and pause banner. The sidebar (chat, scenes, actors...) stays. Everything comes back when the battle ends."
+      },
+      "chatUsesTargets": {
+        "Name": "Chat Buttons Use Battle Screen Targets",
+        "Hint": "Personal setting. While a battle screen is open, buttons on chat cards (apply damage, apply an effect, heal...) act on the tokens you targeted on the screen instead of the token that is selected. The command menu keeps the acting character selected, which is why those buttons used to hit the attacker."
+      },
+      "hideActionHud": {
+        "Name": "Hide Token Action HUD During Battle",
+        "Hint": "Personal setting. Hides Token Action HUD's own bar while the battle screen is open and the command menu is available."
+      },
+      "sceneBackdropDim": {
+        "Name": "Current Scene Backdrop: Darkness",
+        "Hint": "How dark the veil is when a battle uses the \"Current Scene\" backdrop. 0 is no darkening, 0.8 is nearly black."
+      },
+      "sceneBackdropFit": {
+        "Name": "Fit Scene to Screen",
+        "Hint": "With the \"Current Scene\" backdrop, pan and zoom the canvas so the scene's image fills the whole screen instead of staying at whatever zoom level it was at when the battle started. Everyone's own view is put back when the battle ends."
+      },
+      "sceneBackdropHideTokens": {
+        "Name": "Current Scene Backdrop: Hide Tokens",
+        "Hint": "Hide the scene's token artwork while the \"Current Scene\" backdrop is up, so characters are not shown twice (as a token and as a sprite). They come back when the battle ends."
+      },
+      "spriteMenu": {
+        "Name": "Animated Sprites",
+        "Label": "Configure Sprites",
+        "Hint": "Give a character or NPC an animated sprite for each event (idle, preparing, attack, guard, cast, take damage, defeated), as a GIF or a spritesheet. You can also open it from the actor sheet's header or the Actors directory's right-click menu."
+      }
+    },
+    "Backdrop": {
+      "Title": "Battle Backdrops",
+      "BuiltIn": "Plains (built-in)",
+      "NewName": "New Backdrop",
+      "Name": "Name",
+      "Image": "Image",
+      "Music": "Music",
+      "Volume": "Volume",
+      "Add": "Add Backdrop",
+      "Remove": "Remove",
+      "Save": "Save",
+      "Saved": "Battle backdrops saved.",
+      "Hint": "Each backdrop is a background image plus optional looping battle music. A 16:9 image works best.",
+      "Empty": "No backdrops yet. Add one below. Until then the built-in plains backdrop is used.",
+      "Background": "Background",
+      "KindImage": "Custom image",
+      "Dim": "Darkness",
+      "SceneHint": "Shows the scene's own map behind the battle, under a dark veil. Tokens are hidden while it is up, unless you turn that off in the module settings.",
+      "Scene": "Current Scene (darkened)",
+      "GroupCustom": "Your backdrops",
+      "GroupBuiltIn": "Built-in",
+      "Stock": {
+        "plains": "Plains (sky and grass)",
+        "forest": "Forest",
+        "desert": "Desert",
+        "mountains": "Mountains",
+        "snow": "Snowfield",
+        "seaside": "Seaside",
+        "cave": "Cave",
+        "dungeon": "Dungeon",
+        "night": "Night Meadow"
+      }
+    },
+    "Setup": {
+      "Title": "Battle Setup",
+      "Backdrop": "Backdrop",
+      "Layout": "Layout",
+      "Transition": "Transition",
+      "Party": "Party",
+      "Enemies": "Enemies",
+      "AddSelected": "Add selected tokens",
+      "Empty": "Nobody yet. Select tokens on the map, drag actors here, or use the actor browser below.",
+      "Auto": "Auto-detect",
+      "Save": "Save",
+      "Saved": "Battle setup saved for this scene.",
+      "Start": "Start Battle",
+      "End": "End Battle",
+      "AddPCs": "Add all player characters",
+      "NoMorePCs": "No more player-owned actors to add.",
+      "Browser": "Actors",
+      "Filter": "Search actors…",
+      "FilterAll": "All actors",
+      "FilterPC": "Player characters",
+      "FilterNPC": "NPCs / monsters",
+      "DropHint": "Add an actor to a side with its buttons, or drag actors from the sidebar onto the Party or Enemies list. Adding the same enemy again raises its quantity.",
+      "NoActors": "No actors in this world yet.",
+      "ToParty": "+ Party",
+      "ToEnemies": "+ Enemy",
+      "Qty": "Quantity",
+      "OnMap": "Uses a token already on the map",
+      "NewToken": "A temporary token is created when the battle starts"
+    },
+    "Controls": {
+      "Setup": "JRPG Battle Setup",
+      "Toggle": "Start / End JRPG Battle"
+    },
+    "Screen": {
+      "Appeared": "{names} appeared!",
+      "Victory": "VICTORY!",
+      "VictoryBtn": "Victory!",
+      "EndBtn": "End Battle",
+      "Continue": "Continue",
+      "Turn": "{name}'s turn",
+      "Round": "Round {n}",
+      "Joined": "{names} joined the battle!",
+      "CommandBtn": "Command",
+      "StartCombatBtn": "Start Battle"
+    },
+    "Prompt": {
+      "StartTitle": "JRPG Battle Screen",
+      "Start": "Combat has started. Open the JRPG battle screen?",
+      "EndTitle": "End Battle Screen",
+      "End": "How should the battle screen finish?",
+      "EndBtn": "Just End It",
+      "Keep": "Keep Open",
+      "RewardsTitle": "Victory!",
+      "Rewards": "Optional reward text shown on the victory screen (one line per reward):",
+      "Go": "Show Victory"
+    },
+    "Warn": {
+      "NoEnemies": "The battle needs at least one enemy token. Open Battle Setup to assign tokens.",
+      "NoSelection": "Select one or more tokens on the map first.",
+      "Compendium": "Import that actor into your world first, then add it."
+    },
+    "Command": {
+      "After": {
+        "menu": "Go back to the first list",
+        "stay": "Stay on the same list",
+        "close": "Close the menu"
+      },
+      "Blocked": {
+        "Off": "The command menu is turned off in the module settings.",
+        "NoHud": "The command menu needs the Token Action HUD Core module. Install and enable it.",
+        "NoFuHud": "Fabula Ultima detected. The command menu also needs the Token Action HUD for Fabula Ultima module. Install and enable it.",
+        "NotReady": "Token Action HUD is not ready, or has no support for this game system."
+      },
+      "FuHint": "Fabula Ultima detected. To get the command menu on the battle screen, install and enable Token Action HUD Core and Token Action HUD for Fabula Ultima.",
+      "NotYours": "You can't choose actions for that character.",
+      "NoActive": "It is nobody's turn yet.",
+      "Empty": "No actions found. Check this character's layout in Token Action HUD.",
+      "Target": "Target: {names}",
+      "NoTarget": "No target (click a token)",
+      "Back": "Back",
+      "Close": "Close"
+    },
+    "Turn": {
+      "Start": "Start Turn",
+      "StartShort": "Start",
+      "End": "End Turn",
+      "EndShort": "End",
+      "Ooo": "Act Out of Turn",
+      "OooShort": "Out of turn",
+      "OooTitle": "Act out of turn?",
+      "OooBody": "It is the other side's turn. Start {name}'s turn anyway?",
+      "DefeatedTitle": "Defeated",
+      "DefeatedBody": "{name} is defeated. Start their turn anyway?"
+    },
+    "Sprites": {
+      "Title": "Animated Sprites",
+      "ManagerTitle": "Animated Sprites",
+      "OpenSheet": "Battle Sprites",
+      "Hint": "Pick a GIF or a spritesheet for each event. Events left on None keep the token image. Use the play button to preview. While a character has an animated sprite the idle bounce is turned off for it.",
+      "ManagerHint": "Pick an actor to set up its battle sprites. Characters and NPCs use the sprites of their actor, so every copy of a monster looks the same.",
+      "Search": "Search actors",
+      "NoActors": "No actors.",
+      "Configure": "Configure",
+      "Count": "{n} of {total} set",
+      "Save": "Save sprites",
+      "Saved": "Battle sprites saved for {name}.",
+      "Path": "Path to the GIF or spritesheet image",
+      "Browse": "Browse files",
+      "Preview": "Preview",
+      "PreviewEmpty": "Preview",
+      "TypeNone": "None (token image)",
+      "TypeGif": "GIF",
+      "TypeSheet": "Spritesheet",
+      "FrameW": "Frame width",
+      "FrameH": "Frame height",
+      "Fps": "Frames/sec",
+      "Duration": "Duration (ms)",
+      "DurationHint": "How long it plays before returning to normal. Empty = the length of the animation (1000 for a GIF).",
+      "Event": {
+        "idle": "Idle (default)",
+        "prepare": "Preparing action",
+        "attack": "Attack",
+        "guard": "Guard",
+        "cast": "Cast spell",
+        "hit": "Take damage",
+        "dead": "Defeated",
+        "afflicted": "Afflicted",
+        "crisis": "Crisis (half HP or less)",
+        "item": "Use item",
+        "victory": "Victory"
+      },
+      "EventHint": {
+        "idle": "Shown whenever nothing else is happening. Loops.",
+        "prepare": "Shown during the character's turn, while they choose what to do. Loops.",
+        "attack": "Plays when they use an attack or any other action that is not a spell, an item or Guard.",
+        "guard": "Plays when they use an action named Guard, Defend, Block or similar.",
+        "cast": "Plays when they use a spell.",
+        "hit": "Plays when they lose HP.",
+        "dead": "Shown while they are defeated (plays once, then stays on its last frame).",
+        "afflicted": "Loops while the character has a negative status effect (Slow, Dazed, Weak, Shaken, Enraged, Poisoned and similar). Takes the place of Crisis and Preparing.",
+        "crisis": "Loops while the character is at half HP or less (Fabula Ultima's Crisis) and still standing.",
+        "item": "Plays when they use a consumable or other item.",
+        "victory": "Loops for the party members who are still standing when the battle is won."
+      },
+      "Cols": "Sprites per row",
+      "Rows": "Sprites per column",
+      "Detect": "Auto-detect",
+      "SelectAll": "Select all",
+      "SelectNone": "Clear",
+      "Picked": "{n} of {total} frames picked",
+      "PickHint": "Click a frame to pick it, click again to drop it. Drag across frames to pick several, or shift-click to pick a range. Frames play in the order they were picked (the number shown on each).",
+      "NoneSelected": "No frames were picked for \"{event}\"; every frame of the sheet will be used.",
+      "Detected": "Detected {cols} x {rows} frames of {w} x {h} px.",
+      "ImageFailed": "The image could not be loaded, so its size cannot be detected.",
+      "Toggle": "Collapse or expand",
+      "CollapseAll": "Collapse all",
+      "ExpandAll": "Expand all",
+      "FramesShort": "{n} frames"
+    }
+  }
+}
