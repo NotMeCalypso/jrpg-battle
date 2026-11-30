@@ -1,6 +1,6 @@
 import { MODULE_ID, setting, t } from "./const.js";
-import { manager, startBattle, endBattle, victoryBattle, getSetup, saveSetup, getActive, followCombatant } from "./manager.js";
-import { BackdropConfig, BattleSetup } from "./apps.js";
+import { manager, startBattle, endBattle, victoryBattle, getSetup, saveSetup, getActive, followCombatant, addToBattle } from "./manager.js";
+import { BackdropConfig, BattleSetup, AddCombatants } from "./apps.js";
 import { SpriteManager, openSpriteConfig } from "./sprite-apps.js";
 import { commandBlocker, isFabulaUltima } from "./commands.js";
 
@@ -35,7 +35,7 @@ function registerSettings() {
 
   reg("defaultLayout", {
     scope: "world", type: String, default: "ff",
-    choices: { ff: "JRPGBATTLE.Layout.ff", dq: "JRPGBATTLE.Layout.dq" }
+    choices: { ff: "JRPGBATTLE.Layout.ff", dq: "JRPGBATTLE.Layout.dq", grid: "JRPGBATTLE.Layout.grid", hex: "JRPGBATTLE.Layout.hex" }
   });
   reg("defaultTransition", {
     scope: "world", type: String, default: "random",
@@ -72,6 +72,21 @@ function registerSettings() {
   reg("tokenBounce", {
     scope: "world", type: Boolean, default: true,
     onChange: (on) => document.querySelector(".jrpg-root")?.classList.toggle("jrpg-no-bounce", !on)
+  });
+  // Tactical grid layout
+  reg("gridCols", { scope: "world", type: Number, default: 8, range: { min: 3, max: 16, step: 1 } });
+  reg("gridRows", { scope: "world", type: Number, default: 5, range: { min: 2, max: 10, step: 1 } });
+  reg("gridSlotRatio", { scope: "world", type: Number, default: 1.78, range: { min: 1, max: 2.5, step: 0.02 } });
+  const gridVar = (name) => (value) => document.querySelector(".jrpg-root")?.style.setProperty(name, String(value));
+  reg("gridColor", {
+    scope: "client",
+    type: foundry.data.fields?.ColorField ? new foundry.data.fields.ColorField({ nullable: false, initial: "#ffffff" }) : String,
+    default: "#ffffff",
+    onChange: gridVar("--jrpg-grid-color")
+  });
+  reg("gridOpacity", {
+    scope: "client", type: Number, default: 0.45, range: { min: 0.05, max: 1, step: 0.05 },
+    onChange: gridVar("--jrpg-grid-opacity")
   });
   reg("showActions", { scope: "world", type: Boolean, default: true });
   reg("hideEnemyNames", { scope: "world", type: Boolean, default: false });
@@ -113,6 +128,10 @@ Hooks.once("init", () => {
     end: endBattle,
     victory: victoryBattle,
     openSetup,
+    /** GM: opens the window to add combatants to the battle that is running. */
+    openAddCombatants: () => (game.user.isGM && canvas.scene ? new AddCombatants().render({ force: true }) : null),
+    /** GM: adds entries ({ t: "token", id } or { t: "actor", id, qty }) to the running battle; side is "party" or "enemies". */
+    addToBattle,
     openBackdrops: () => new BackdropConfig().render({ force: true }),
     getSetup: () => getSetup(canvas.scene),
     saveSetup: (setup) => saveSetup(canvas.scene, setup),

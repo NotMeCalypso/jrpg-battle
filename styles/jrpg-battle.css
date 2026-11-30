@@ -865,3 +865,111 @@ body.jrpg-hide-ui #pause { display: none !important; }
 .jrpg-sp-sum { display: none; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jrpg-sp-row.collapsed .jrpg-sp-sum { display: block; }
 .jrpg-sp-row.collapsed .jrpg-sp-body { display: none; }
+
+/* ------------------------------ tactical grid ------------------------------ */
+.jrpg-grid, .jrpg-gridfx {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.jrpg-grid { z-index: 0; opacity: var(--jrpg-grid-opacity, 0.45); }
+.jrpg-grid i {
+  box-sizing: border-box;
+  border-left: 0.2cqh solid var(--jrpg-grid-color, #fff);
+  border-top: 0.2cqh solid var(--jrpg-grid-color, #fff);
+}
+.jrpg-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-right: 0.2cqh solid var(--jrpg-grid-color, #fff);
+  border-bottom: 0.2cqh solid var(--jrpg-grid-color, #fff);
+  pointer-events: none;
+}
+/* path being picked: above the tokens, but see-through */
+.jrpg-gridfx { z-index: 5000; }
+.jrpg-gridfx i { position: relative; box-sizing: border-box; }
+.jrpg-gridfx i b {
+  display: none;
+  position: absolute;
+  left: 0.4cqh;
+  top: 0.3cqh;
+  min-width: 2.4cqh;
+  padding: 0 0.5cqh;
+  border-radius: 0.6cqh;
+  background: #2e9bff;
+  color: #fff;
+  font-size: 1.8cqh;
+  line-height: 1.4;
+  text-align: center;
+  text-shadow: none;
+}
+.jrpg-gridfx i.step b { display: block; }
+.jrpg-gridfx i.step { background: rgba(46, 155, 255, 0.28); box-shadow: inset 0 0 0 0.3cqh #2e9bff; }
+.jrpg-gridfx i.start { background: rgba(255, 228, 94, 0.2); box-shadow: inset 0 0 0 0.3cqh #ffe45e; }
+.jrpg-gridfx i.land { animation: jrpg-land 0.4s steps(4, end) 1; }
+@keyframes jrpg-land { 0% { background: rgba(255, 255, 255, 0.75); } 100% { background: rgba(255, 255, 255, 0); } }
+
+.jrpg-layout-grid.jrpg-layout-ff .jrpg-enemy,
+.jrpg-layout-grid.jrpg-layout-ff .jrpg-ally { --lx: 0px; --ly: -1.2cqh; }
+.jrpg-unit.jrpg-step { animation: jrpg-stepblink 0.26s steps(2, end) 1; }
+@keyframes jrpg-stepblink {
+  0% { opacity: 0; }
+  50% { opacity: 1; filter: brightness(2.4); }
+  100% { opacity: 1; filter: none; }
+}
+.jrpg-unit.is-mover .jrpg-sprite { filter: drop-shadow(0 0 0.5cqh #ffe45e) drop-shadow(0 0 0.8cqh #ffe45e); }
+.jrpg-moving .jrpg-stage { cursor: crosshair; }
+
+/* Move button and path controls */
+.jrpg-mv {
+  position: absolute;
+  left: 1.5%;
+  top: 1.5%;
+  max-width: 26%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7cqh;
+  z-index: 30;
+}
+.jrpg-mv .jrpg-btn { font-size: 1.85cqh; padding: 0.45cqh 1cqh; border-width: 0.3cqh; border-radius: 0.8cqh; }
+.jrpg-mv .jrpg-btn i { margin-right: 0.2em; }
+.jrpg-mv .jrpg-btn[hidden], .jrpg-mv-live[hidden] { display: none; }
+.jrpg-mv-live { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7cqh; }
+.jrpg-mv-text { flex-basis: 100%; font-size: 1.9cqh; text-shadow: 0.2cqh 0.2cqh 0 #000; }
+.is-victory .jrpg-ui > .jrpg-mv { display: none; }
+
+/* setup window: grid size */
+.jrpg-setup .jrpg-gridopts[hidden] { display: none; }
+.jrpg-setup .jrpg-gridnums { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.jrpg-setup .jrpg-gridnums input { width: 4em; }
+
+/* hex grid: SVG layers */
+.jrpg-hexsvg { display: block; overflow: visible; }
+.jrpg-grid.jrpg-hexsvg polygon {
+  fill: none;
+  stroke: var(--jrpg-grid-color, #fff);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.jrpg-gridfx.jrpg-hexsvg polygon { fill: transparent; stroke: none; }
+.jrpg-gridfx g.step polygon { fill: rgba(46, 155, 255, 0.28); stroke: #2e9bff; stroke-width: 3; stroke-linejoin: round; }
+.jrpg-gridfx g.start polygon { fill: rgba(255, 228, 94, 0.2); stroke: #ffe45e; stroke-width: 3; stroke-linejoin: round; }
+.jrpg-gridfx g.land polygon { animation: jrpg-landhex 0.4s steps(4, end) 1; }
+@keyframes jrpg-landhex { 0% { fill: rgba(255, 255, 255, 0.75); } 100% { fill: rgba(255, 255, 255, 0); } }
+.jrpg-gridfx .mk {
+  display: none;
+  font: bold 18px sans-serif;
+  fill: #fff;
+  stroke: #2e9bff;
+  stroke-width: 5px;
+  paint-order: stroke;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+.jrpg-gridfx g.step .mk { display: block; }

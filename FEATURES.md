@@ -1,10 +1,10 @@
 # Features
 
-Current version: 0.8.1. Foundry VTT v13+. System agnostic, with Fabula Ultima support built in.
+Current version: 0.11.0. Foundry VTT v13+. System agnostic, with Fabula Ultima support built in.
 
 ## Battle screen
 - Retro 16-bit JRPG battle overlay drawn on top of the current scene (no scene switching).
-- Final Fantasy and Dragon Quest layouts, with window and button colour choices (automatic, blue, black, red, green, dark gray, purple).
+- Final Fantasy, Dragon Quest, Tactical Grid and Tactical Hex Grid layouts, with window and button colour choices (automatic, blue, black, red, green, dark gray, purple).
 - Party and enemy lists with HP and MP (and IP in Fabula Ultima), status effect icons, targeting hands, and damage and healing numbers.
 - Everyone sees the same screen; the GM starts and ends it.
 - Foundry's own interface is hidden during battle (optional) and restored afterwards.
@@ -14,6 +14,14 @@ Current version: 0.8.1. Foundry VTT v13+. System agnostic, with Fabula Ultima su
 - Per-scene setup window: party list, enemy list (with quantities), backdrop, layout and transition, remembered for the scene.
 - Add actors from a searchable Actors browser, by dragging from the sidebar, from selected tokens, all player characters, or auto-detect from tokens on the map.
 - Temporary invisible tokens for actors without one, so the combat tracker works; cleaned up when the battle ends.
+
+## Tactical grid
+- Third layout, available in every game system: a grid of equal rectangles between the scenery and the status windows.
+- Columns and rows set per scene; square shape (default), grid colour and grid opacity are settings.
+- Tokens are sized to stand centred in their square, near its bottom line, overlapping the square above if tall.
+- Movement: the GM moves any unit at any time; players move their own character on its turn. Click Move, click each square to pass through, then Confirm; the token blinks from square to square on every screen. Undo and Cancel (also Backspace and Escape). No distance or direction rules.
+
+- Hex version: regular flat-top hexes; columns are stacks of hexes, rows are the hexes in a stack, odd stacks sit half a hex lower. Same colour, opacity, placement, movement and reinforcement rules as the square grid.
 
 ## Backdrops and presentation
 - Custom backdrops with optional looping battle music and volume.
@@ -26,6 +34,7 @@ Current version: 0.8.1. Foundry VTT v13+. System agnostic, with Fabula Ultima su
 - Follows Foundry's combat tracker live: turn-order strip, round counter, "Name's turn" banner, active combatant steps forward.
 - GM Start Battle button that starts the Foundry combat from the screen.
 - Reinforcements join or leave the screen automatically.
+- GM Add button: add combatants to a running battle (selected map tokens, any actor with a quantity, or map tokens not yet in it) as party or enemies; also available to macros through `api.addToBattle`.
 - On-screen action names announced as they happen.
 - Start Turn and End Turn buttons on party rows, in the command window and in the GM bar, for Fabula Ultima and standard Foundry combat.
 

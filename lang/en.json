@@ -2,7 +2,9 @@
   "JRPGBATTLE": {
     "Layout": {
       "ff": "Classic Final Fantasy (enemies left, party right)",
-      "dq": "Dragon Quest (enemies upper middle, party boxes below)"
+      "dq": "Dragon Quest (enemies upper middle, party boxes below)",
+      "grid": "Tactical Grid (units move on a grid)",
+      "hex": "Tactical Hex Grid (flat-top hexes)"
     },
     "Transition": {
       "random": "Random",
@@ -145,6 +147,26 @@
         "Name": "Animated Sprites",
         "Label": "Configure Sprites",
         "Hint": "Give a character or NPC an animated sprite for each event (idle, preparing, attack, guard, cast, take damage, defeated), as a GIF or a spritesheet. You can also open it from the actor sheet's header or the Actors directory's right-click menu."
+      },
+      "gridCols": {
+        "Name": "Grid Columns (default)",
+        "Hint": "Tactical Grid layout: how many squares across. Each scene can override it in the setup window."
+      },
+      "gridRows": {
+        "Name": "Grid Rows (default)",
+        "Hint": "Tactical Grid layout: how many squares down. Each scene can override it in the setup window."
+      },
+      "gridSlotRatio": {
+        "Name": "Grid Square Shape",
+        "Hint": "Tactical Grid layout: width divided by height of each square (1.78 matches the 16:9 screen, 1 is square). The grid is made as large as fits between the scenery and the status windows."
+      },
+      "gridColor": {
+        "Name": "Grid Colour",
+        "Hint": "Tactical Grid layout: colour of the grid lines. Personal setting; applies to a battle screen that is already open."
+      },
+      "gridOpacity": {
+        "Name": "Grid Opacity",
+        "Hint": "Tactical Grid layout: how visible the grid lines are, from faint to solid. Personal setting; applies to a battle screen that is already open."
       }
     },
     "Backdrop": {
@@ -207,7 +229,11 @@
       "ToEnemies": "+ Enemy",
       "Qty": "Quantity",
       "OnMap": "Uses a token already on the map",
-      "NewToken": "A temporary token is created when the battle starts"
+      "NewToken": "A temporary token is created when the battle starts",
+      "Grid": "Grid size",
+      "GridCols": "columns",
+      "GridRows": "rows",
+      "GridHexHint": "Hex grid: columns are stacks of hexes side by side, rows are how many hexes are stacked in each column (try 14 x 5). Hexes are packed tighter than squares, so they need more columns."
     },
     "Controls": {
       "Setup": "JRPG Battle Setup",
@@ -338,6 +364,34 @@
       "CollapseAll": "Collapse all",
       "ExpandAll": "Expand all",
       "FramesShort": "{n} frames"
+    },
+    "Grid": {
+      "Move": "Move",
+      "Confirm": "Confirm",
+      "Undo": "Undo",
+      "Cancel": "Cancel",
+      "Moving": "{name}: click each square to pass through, then Confirm.",
+      "Pick": "Click the token you want to move.",
+      "NoMover": "Nothing can be moved right now. Players move their character on its turn.",
+      "NoPath": "Click at least one square first.",
+      "Occupied": "That square is taken. End the move on a free square.",
+      "NoPermission": "You are not allowed to move that token."
+    },
+    "Add": {
+      "Btn": "Add",
+      "Title": "Add Combatants",
+      "Hint": "Adds to the battle that is running. Actors get an invisible token, like in the setup. Units already on the grid stay where they are.",
+      "SelectedTitle": "Tokens selected on the map",
+      "Actors": "Actors",
+      "Qty": "Qty",
+      "Tokens": "Tokens on the map, not in the battle",
+      "NoTokens": "Every token on the map is already in the battle.",
+      "NoBattle": "No battle is running on this scene.",
+      "NoneSelected": "Select one or more tokens on the map first.",
+      "Added": "{names} joined the {side}.",
+      "AlreadyIn": "They are already in the battle.",
+      "ToParty": "party",
+      "ToEnemies": "enemies"
     }
   }
 }

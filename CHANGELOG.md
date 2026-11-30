@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.0
+- New layout: Tactical Hex Grid with flat-top hexes. Columns are stacks of hexes side by side, rows are the hexes stacked in each column, odd columns sit half a hex lower. Colour, opacity, token placement, movement and adding combatants work as in the square grid.
+
+## 0.10.0
+- GM can add combatants to a battle that is already running: new Add button in the GM bar opens a window with the selected map tokens, every actor (with a quantity for enemies) and the map tokens that are not in the battle, each with Party and Enemy buttons.
+- In the Tactical Grid layout, units already on the grid keep their squares when combatants join; newcomers take free squares.
+
+## 0.9.0
+- New layout: Tactical Grid, available in every game system. A grid of equal rectangles fills the space between the scenery and the status windows, with adjustable columns, rows, square shape, grid colour and opacity.
+- Tokens stand centred in their squares, near the bottom line, and may overlap the square above.
+- Movement: the GM can move any unit at any time, players move their own character on its turn. Click Move, click each square to pass through, then Confirm; the token blinks from square to square on every screen.
+
 ## 0.8.1
 - Ready for GitHub: manifest, download, bugs and readme links in `module.json`, an install-from-manifest section in the README, a features document, and a release workflow that builds the installable zip.
 

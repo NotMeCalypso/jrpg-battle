@@ -107,6 +107,104 @@ function bottomSlots(n) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Tactical grid: a grid of equal rectangles between the scenery and  */
+/*  the status windows. Positions are % of the 16:9 stage.             */
+/* ------------------------------------------------------------------ */
+
+const STEP_MS = 260; // time spent on each square when a token blinks along its path
+
+/** The size of the grid and the free area it lives in: below the scenery, above the status windows. */
+function gridSize(d) {
+  return {
+    cols: clamp(parseInt(d.gridCols) || setting("gridCols") || 8, 3, 16),
+    rows: clamp(parseInt(d.gridRows) || setting("gridRows") || 5, 2, 10)
+  };
+}
+
+/** Rectangular squares of one fixed shape. Every geometry offers center(), feetY(), at(x, y) and unit (token size in cqh). */
+function rectGeometry(d, lower) {
+  const { cols, rows } = gridSize(d);
+  const ratio = clamp(Number(setting("gridSlotRatio")) || 16 / 9, 1, 2.5);
+  const area = { x: 2, w: 90, y: 25, h: (lower ? 71 : 96) - 25 };
+  // equal rectangles with a fixed shape, as large as fit; limited by height or by width, whichever comes first
+  const h = Math.min(area.h / rows, area.w / cols / ((ratio * 9) / 16));
+  const w = (h * ratio * 9) / 16;
+  const left = clamp((100 - cols * w) / 2, area.x, Math.max(area.x, area.x + area.w - cols * w));
+  const top = area.y + (area.h - rows * h) / 2;
+  return {
+    cols,
+    rows,
+    box: { left, top, width: cols * w, height: rows * h },
+    // tokens stand a little taller than a square, overlapping the one above, but never wider than their square
+    unit: Math.min(h * 1.45, ((w * 16) / 9) * 0.94),
+    center: (c, r) => ({ x: left + (c + 0.5) * w, y: top + (r + 0.5) * h }),
+    feetY: (c, r) => top + (r + 1) * h - h * 0.1,
+    at: (x, y) => {
+      const c = Math.floor((x - left) / w);
+      const r = Math.floor((y - top) / h);
+      return c >= 0 && c < cols && r >= 0 && r < rows ? { c, r } : null;
+    }
+  };
+}
+
+const SQ3 = Math.sqrt(3);
+
+/**
+ * Flat-top hexes: a column is a stack of hexes on top of each other (rows = hexes per stack, cols = stacks);
+ * every odd stack sits half a hex lower. Worked out in stage units (1600 x 900), converted to % at the edges.
+ */
+function hexGeometry(d, lower) {
+  const { cols, rows } = gridSize(d);
+  const area = { x: 32, w: 1440, y: 225, h: ((lower ? 71 : 96) - 25) * 9 };
+  // regular hexes: W wide point to point, H = W * sqrt(3) / 2 tall flat to flat
+  const W = Math.min(area.h / (rows + 0.5) / (SQ3 / 2), area.w / (0.75 * cols + 0.25));
+  const H = (W * SQ3) / 2;
+  const gw = W * (0.75 * cols + 0.25);
+  const gh = H * (rows + 0.5);
+  const left = clamp((1600 - gw) / 2, area.x, Math.max(area.x, area.x + area.w - gw));
+  const top = area.y + (area.h - gh) / 2;
+  const cx = (c) => left + W / 2 + 0.75 * W * c;
+  const cy = (c, r) => top + H / 2 + r * H + (c % 2 ? H / 2 : 0);
+  return {
+    hex: true,
+    cols,
+    rows,
+    W,
+    H,
+    gw,
+    gh,
+    left,
+    top,
+    cx,
+    cy,
+    box: { left: left / 16, top: top / 9, width: gw / 16, height: gh / 9 },
+    unit: Math.min((H / 9) * 1.4, (W / 9) * 0.9),
+    center: (c, r) => ({ x: cx(c) / 16, y: cy(c, r) / 9 }),
+    feetY: (c, r) => (cy(c, r) + H * 0.38) / 9,
+    at: (x, y) => {
+      const px = x * 16;
+      const py = y * 9;
+      let best = null;
+      let bd = Infinity;
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rows; r++) {
+          const dx = Math.abs(px - cx(c));
+          const dy = Math.abs(py - cy(c, r));
+          if (dx * dx + dy * dy < bd) {
+            bd = dx * dx + dy * dy;
+            best = { c, r, dx, dy };
+          }
+        }
+      }
+      return best && best.dy <= H / 2 && best.dx <= W / 2 - best.dy / SQ3 ? { c: best.c, r: best.r } : null;
+    }
+  };
+}
+
+const gridGeometry = (d, lower) => (d.layout === "hex" ? hexGeometry(d, lower) : rectGeometry(d, lower));
+const isGridLayout = (layout) => layout === "grid" || layout === "hex";
+
+/* ------------------------------------------------------------------ */
 
 export class BattleScreen {
   constructor(scene, data) {
@@ -129,6 +227,7 @@ export class BattleScreen {
     this.fit();
     this.observe();
     this.registerHooks();
+    this.primeMoves();
     this.sync(true);
     await playIn(this.root, instant ? "none" : this.data.transition);
     if (this.data.state === "victory") {
@@ -140,6 +239,8 @@ export class BattleScreen {
   }
 
   async close({ instant = false } = {}) {
+    this.cancelMove();
+    this.clearMoves();
     this.setTokensHidden(false);
     this.command?.destroy();
     this.command = null;
@@ -167,7 +268,9 @@ export class BattleScreen {
     const before = new Set(this.entries.keys());
     this.entries.clear();
     this.stage.replaceChildren(...this.buildContent());
+    this.primeMoves();
     this.sync(true);
+    this.refreshMoveUI();
     this.fit();
     if (this.victoryShown) this.renderVictory();
     const joined = [...this.entries].filter(([id]) => !before.has(id));
@@ -193,6 +296,11 @@ export class BattleScreen {
     const lower = !!setting("showLowerUI");
     const root = el("div", `jrpg-root jrpg-pending jrpg-layout-${layout} jrpg-theme-${layout} jrpg-color-${setting("themeColor")}${setting("tokenBounce") ? "" : " jrpg-no-bounce"}`);
     if (!lower) root.classList.add("jrpg-no-lower");
+    if (isGridLayout(d.layout)) {
+      root.classList.add("jrpg-layout-grid", `jrpg-layout-${d.layout}`);
+      root.style.setProperty("--jrpg-grid-color", setting("gridColor") || "#ffffff");
+      root.style.setProperty("--jrpg-grid-opacity", String(setting("gridOpacity") ?? 0.45));
+    }
     if (setting("pixelated")) root.classList.add("jrpg-pixel");
     if (setting("scanlines")) root.classList.add("jrpg-scanlines");
     if (setting("mirrorParty")) root.classList.add("jrpg-mirror");
@@ -318,19 +426,30 @@ export class BattleScreen {
     const party = d.party.map((id) => this.scene.tokens.get(id)).filter(Boolean);
     const enemies = d.enemies.map((id) => this.scene.tokens.get(id)).filter(Boolean);
 
+    // tactical grid: the squares, and where each unit stands
+    const isGrid = isGridLayout(d.layout);
+    this.grid = isGrid ? gridGeometry(d, lower) : null;
+    const keep = isGrid ? this.cells : null; // units already on the grid stay where they are when the roster changes
+    this.cells = null;
+    if (isGrid) {
+      this.cells = this.computeCells(enemies, party, keep);
+      field.append(...this.makeGridLayers());
+    }
+    const gridSlot = (tok) => this.gridSlot(this.cells.get(tok.id));
+
     // enemies
-    const eSlots = enemySlots(layout, enemies.length);
+    const eSlots = isGrid ? [] : enemySlots(layout, enemies.length);
     enemies.forEach((tok, i) => {
-      const unit = this.makeUnit(tok, "enemy", eSlots[i], i);
+      const unit = this.makeUnit(tok, "enemy", isGrid ? gridSlot(tok) : eSlots[i], i);
       field.append(unit);
       this.entries.set(tok.id, { side: "enemy", unit, row: null });
     });
 
     // party sprites (FF layout; DQ shows status boxes instead, unless the lower UI is off)
-    const aSlots = layout === "ff" ? allySlots(party.length) : bottomSlots(party.length);
+    const aSlots = isGrid ? [] : layout === "ff" ? allySlots(party.length) : bottomSlots(party.length);
     if (layout === "ff" || !lower) {
       party.forEach((tok, i) => {
-        const unit = this.makeUnit(tok, "ally", aSlots[i], i);
+        const unit = this.makeUnit(tok, "ally", isGrid ? gridSlot(tok) : aSlots[i], i);
         field.append(unit);
         this.entries.set(tok.id, { side: "ally", unit, row: null });
       });
@@ -364,6 +483,7 @@ export class BattleScreen {
       this.gm = el("div", "jrpg-gm");
       this.gm.innerHTML = `
         <button type="button" class="jrpg-btn" data-act="startcombat" hidden><i class="fa-solid fa-play"></i> ${esc(t("JRPGBATTLE.Screen.StartCombatBtn"))}</button>
+        <button type="button" class="jrpg-btn" data-act="addcombatants"><i class="fa-solid fa-user-plus"></i> ${esc(t("JRPGBATTLE.Add.Btn"))}</button>
         <button type="button" class="jrpg-btn" data-act="command"><i class="fa-solid fa-hand-pointer"></i> ${esc(t("JRPGBATTLE.Screen.CommandBtn"))}</button>
         <button type="button" class="jrpg-btn" data-act="endturn" hidden><i class="fa-solid fa-flag-checkered"></i> ${esc(t("JRPGBATTLE.Turn.End"))}</button>
         <button type="button" class="jrpg-btn" data-act="victory"><i class="fa-solid fa-trophy"></i> ${esc(t("JRPGBATTLE.Screen.VictoryBtn"))}</button>
@@ -371,6 +491,25 @@ export class BattleScreen {
       this.gmTurnBtn = this.gm.querySelector('[data-act="endturn"]');
       this.gmStartBtn = this.gm.querySelector('[data-act="startcombat"]');
       ui.append(this.gm);
+    }
+
+    // tactical grid: Move button and the controls shown while a path is being picked
+    this.mvBar = null;
+    if (isGrid) {
+      this.mvBar = el("div", "jrpg-mv");
+      this.mvBar.innerHTML = `
+        <button type="button" class="jrpg-btn" data-act="move"><i class="fa-solid fa-up-down-left-right"></i> ${esc(t("JRPGBATTLE.Grid.Move"))}</button>
+        <span class="jrpg-mv-live" hidden>
+          <span class="jrpg-mv-text"></span>
+          <button type="button" class="jrpg-btn" data-act="mvconfirm"><i class="fa-solid fa-check"></i> ${esc(t("JRPGBATTLE.Grid.Confirm"))}</button>
+          <button type="button" class="jrpg-btn" data-act="mvundo"><i class="fa-solid fa-rotate-left"></i> ${esc(t("JRPGBATTLE.Grid.Undo"))}</button>
+          <button type="button" class="jrpg-btn" data-act="mvcancel"><i class="fa-solid fa-xmark"></i> ${esc(t("JRPGBATTLE.Grid.Cancel"))}</button>
+        </span>`;
+      this.mvBtn = this.mvBar.querySelector('[data-act="move"]');
+      this.mvLive = this.mvBar.querySelector(".jrpg-mv-live");
+      this.mvText = this.mvBar.querySelector(".jrpg-mv-text");
+      this.mvBtn.hidden = true;
+      ui.append(this.mvBar);
     }
 
     // turn order strip (driven by the Foundry combat tracker)
@@ -390,11 +529,16 @@ export class BattleScreen {
     const unit = el("div", `jrpg-unit jrpg-${side}`);
     unit.dataset.token = token.id;
     unit.style.left = `${slot.x}%`;
-    unit.style.top = `${slot.y}%`;
-    const f = clamp(Math.max(token.width ?? 1, token.height ?? 1), 0.5, 3) ** 0.85;
-    unit.style.setProperty("--size", `${(slot.size * f).toFixed(2)}cqh`);
+    // on the grid a token stands in its square, centred and near the bottom line (slot.feet is where its feet are)
+    const f = slot.feet !== undefined
+      ? Math.min(clamp(Math.max(token.width ?? 1, token.height ?? 1), 0.5, 2) ** 0.5, 1.5)
+      : clamp(Math.max(token.width ?? 1, token.height ?? 1), 0.5, 3) ** 0.85;
+    const size = slot.size * f;
+    unit._size = size;
+    unit.style.top = `${slot.feet !== undefined ? slot.feet - size / 2 : slot.y}%`;
+    unit.style.setProperty("--size", `${size.toFixed(2)}cqh`);
     unit.style.setProperty("--delay", `${((index * 0.37) % 1).toFixed(2)}s`);
-    unit.style.zIndex = Math.round(slot.y * 10);
+    unit.style.zIndex = Math.round((slot.feet ?? slot.y) * 10);
 
     const spr = el("div", "jrpg-sprite");
     const src = token.texture?.src || token.actor?.img;
@@ -492,6 +636,7 @@ export class BattleScreen {
     ];
     for (const n of names) this.hooks.push([n, Hooks.on(n, () => this._sync())]);
     this.hooks.push(["createChatMessage", Hooks.on("createChatMessage", (m) => this.onChatMessage(m))]);
+    this.hooks.push(["updateToken", Hooks.on("updateToken", (doc, change) => this.onTokenMoved(doc, change))]);
     this._chatClick = (ev) => this.onChatClick(ev);
     document.addEventListener("click", this._chatClick, true);
   }
@@ -593,6 +738,8 @@ export class BattleScreen {
     const activeId = inCombat ? combat.combatant?.tokenId ?? null : null;
     const hideNames = setting("hideEnemyNames") && !game.user.isGM;
     this._turnCombat = inCombat ? combat : null;
+    this._activeId = activeId;
+    if (this.grid) this.refreshCells();
 
     const groups = new Map();
     let enemiesTotal = 0;
@@ -663,6 +810,7 @@ export class BattleScreen {
     this.updateTurns(combatHere ? combat : null, activeId);
     this.announce(inCombat ? combat : null, activeId, initial);
     this.updateGmTurn();
+    this.updateMoveBar();
     this.command?.onTurn(activeId);
     this.command?.refreshTarget();
   }
@@ -899,10 +1047,16 @@ export class BattleScreen {
       if (btn.dataset.act === "end") api?.end();
       if (btn.dataset.act === "startcombat") this.startCombat();
       if (btn.dataset.act === "command") this.openActiveCommand();
+      if (btn.dataset.act === "addcombatants") api?.openAddCombatants();
       if (btn.dataset.act === "turn") this.doTurn(btn.dataset.token);
       if (btn.dataset.act === "endturn") this.endCurrentTurn();
+      if (btn.dataset.act === "move") this.startMove();
+      if (btn.dataset.act === "mvconfirm") this.confirmMove();
+      if (btn.dataset.act === "mvundo") this.undoMove();
+      if (btn.dataset.act === "mvcancel") this.cancelMove();
       return;
     }
+    if (this.mv && this.grid) return this.onMoveClick(ev);
     const node = ev.target.closest("[data-token]");
     if (!node) return;
     const id = node.dataset.token;
@@ -989,6 +1143,329 @@ export class BattleScreen {
     const id = game.combat?.combatant?.tokenId;
     if (!id || !this.entries.has(id)) return ui.notifications.info(t("JRPGBATTLE.Command.NoActive"));
     return this.command?.open(id);
+  }
+
+  /* ---------------------------- tactical grid ---------------------------- */
+
+  /** The grid's squares (and a matching layer that shows the path being picked). */
+  makeGridLayers() {
+    const g = this.grid;
+    const geo = `left:${g.box.left}%;top:${g.box.top}%;width:${g.box.width}%;height:${g.box.height}%;--cols:${g.cols};--rows:${g.rows}`;
+    if (g.hex) return this.makeHexLayers(geo);
+    const lines = el("div", "jrpg-grid");
+    lines.style.cssText = geo;
+    const fx = el("div", "jrpg-gridfx");
+    fx.style.cssText = geo;
+    let cells = "";
+    let marks = "";
+    for (let r = 0; r < g.rows; r++) {
+      for (let c = 0; c < g.cols; c++) {
+        cells += "<i></i>";
+        marks += `<i data-c="${c}" data-r="${r}"><b></b></i>`;
+      }
+    }
+    lines.innerHTML = cells;
+    fx.innerHTML = marks;
+    this.gridFx = fx;
+    return [lines, fx];
+  }
+
+  /** Flat-top hexes drawn as SVG (in stage units), one layer for the lines and one for the path marks. */
+  makeHexLayers(geo) {
+    const g = this.grid;
+    const R = g.W / 2;
+    const f = (n) => n.toFixed(2);
+    let lines = "";
+    let marks = "";
+    for (let c = 0; c < g.cols; c++) {
+      for (let r = 0; r < g.rows; r++) {
+        const x = R + 0.75 * g.W * c;
+        const y = g.H / 2 + r * g.H + (c % 2 ? g.H / 2 : 0);
+        const pts = [[R, 0], [R / 2, g.H / 2], [-R / 2, g.H / 2], [-R, 0], [-R / 2, -g.H / 2], [R / 2, -g.H / 2]]
+          .map(([dx, dy]) => `${f(x + dx)},${f(y + dy)}`)
+          .join(" ");
+        lines += `<polygon points="${pts}"/>`;
+        marks += `<g data-c="${c}" data-r="${r}"><polygon points="${pts}"/><text class="mk" x="${f(x)}" y="${f(y)}"></text></g>`;
+      }
+    }
+    const svg = (cls, body) =>
+      `<svg class="${cls} jrpg-hexsvg" style="${geo}" viewBox="0 0 ${f(g.gw)} ${f(g.gh)}" preserveAspectRatio="none">${body}</svg>`;
+    const wrap = document.createElement("div");
+    wrap.innerHTML = svg("jrpg-grid", lines) + svg("jrpg-gridfx", marks);
+    this.gridFx = wrap.children[1];
+    return [...wrap.children];
+  }
+
+  /**
+   * The square of every unit. Units start on their own side (enemies on the left, the party on the right,
+   * spread over the rows); a unit that has been moved keeps the square saved on its token.
+   */
+  computeCells(enemies, party, keep = null) {
+    const { cols, rows } = this.grid;
+    const out = new Map();
+    const taken = new Set();
+    const key = (c, r) => `${c},${r}`;
+    const valid = (f) => f && Number.isInteger(f.c) && Number.isInteger(f.r) && f.c >= 0 && f.c < cols && f.r >= 0 && f.r < rows;
+    // units that are already standing somewhere keep their square; only newcomers are placed
+    const fixed = new Map();
+    if (keep) {
+      for (const tok of [...enemies, ...party]) {
+        const f = tok.getFlag(MODULE_ID, "cell");
+        const at = valid(f) ? f : keep.get(tok.id);
+        if (valid(at)) {
+          fixed.set(tok.id, { c: at.c, r: at.r });
+          taken.add(key(at.c, at.r));
+        }
+      }
+    }
+    const place = (list, fromLeft) => {
+      const todo = list.filter((tok) => !fixed.has(tok.id));
+      let col = fromLeft ? 0 : cols - 1;
+      while (todo.length && col >= 0 && col < cols) {
+        const free = [];
+        for (let r = 0; r < rows; r++) if (!taken.has(key(col, r))) free.push(r);
+        const m = Math.min(todo.length, free.length);
+        for (let j = 0; j < m; j++) {
+          const r = free[Math.round(((j + 0.5) * free.length) / m - 0.5)];
+          taken.add(key(col, r));
+          out.set(todo.shift().id, { c: col, r });
+        }
+        col += fromLeft ? 1 : -1;
+      }
+      for (const tok of todo) {
+        let spot = { c: 0, r: 0 };
+        search: for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) if (!taken.has(key(c, r))) { spot = { c, r }; break search; }
+        taken.add(key(spot.c, spot.r));
+        out.set(tok.id, spot);
+      }
+    };
+    place(enemies, true);
+    place(party, false);
+    for (const [id, cell] of fixed) out.set(id, cell);
+    for (const tok of [...enemies, ...party]) {
+      const f = tok.getFlag(MODULE_ID, "cell");
+      if (valid(f)) out.set(tok.id, { c: f.c, r: f.r });
+    }
+    return out;
+  }
+
+  /** Where a unit stands in a square: centred, its feet a little above the bottom line. */
+  gridSlot(cell) {
+    const g = this.grid;
+    return { x: g.center(cell.c, cell.r).x, feet: g.feetY(cell.c, cell.r), size: g.unit };
+  }
+
+  placeUnit(unit, cell) {
+    const g = this.grid;
+    const c = clamp(cell.c, 0, g.cols - 1);
+    const r = clamp(cell.r, 0, g.rows - 1);
+    const slot = this.gridSlot({ c, r });
+    unit.style.left = `${slot.x}%`;
+    unit.style.top = `${slot.feet - unit._size / 2}%`;
+    unit.style.zIndex = Math.round(slot.feet * 10);
+  }
+
+  /** Recomputes the squares from the tokens and puts every unit that is not mid-move where it belongs. */
+  refreshCells() {
+    const enemies = [];
+    const party = [];
+    for (const [id, info] of this.entries) {
+      const tok = this.scene.tokens.get(id);
+      if (tok && info.unit) (info.side === "enemy" ? enemies : party).push(tok);
+    }
+    this.cells = this.computeCells(enemies, party, this.cells);
+    for (const [id, info] of this.entries) {
+      const cell = this.cells.get(id);
+      if (info.unit && cell && !this._moving?.has(id)) this.placeUnit(info.unit, cell);
+    }
+  }
+
+  /** Remembers the moves already on the tokens, so only new ones are played. */
+  primeMoves() {
+    this._seen = new Map();
+    for (const id of this.entries.keys()) this._seen.set(id, this.scene.tokens.get(id)?.getFlag(MODULE_ID, "move")?.id);
+  }
+
+  /** A token got a new move: every screen plays it, blinking from square to square. */
+  onTokenMoved(doc, change) {
+    const mv = change?.flags?.[MODULE_ID]?.move;
+    if (!this.grid || !mv?.id || doc.parent?.id !== this.scene.id || !this.entries.has(doc.id)) return;
+    if (this._seen?.get(doc.id) === mv.id) return;
+    this._seen?.set(doc.id, mv.id);
+    const path = (Array.isArray(mv.path) ? mv.path : Object.values(mv.path ?? {})).filter((p) => Number.isInteger(p?.c) && Number.isInteger(p?.r));
+    if (path.length) this.animateMove(doc.id, path);
+  }
+
+  animateMove(id, path) {
+    const unit = this.entries.get(id)?.unit;
+    if (!unit) return;
+    this._moving ??= new Map();
+    this._moving.get(id)?.forEach(clearTimeout);
+    const timers = path.map((cell, i) =>
+      setTimeout(() => {
+        if (!this.root) return;
+        this.placeUnit(unit, cell);
+        unit.classList.remove("jrpg-step");
+        void unit.offsetWidth;
+        unit.classList.add("jrpg-step");
+        const mark = this.gridFx?.querySelector(`[data-c="${clamp(cell.c, 0, this.grid.cols - 1)}"][data-r="${clamp(cell.r, 0, this.grid.rows - 1)}"]`);
+        if (mark) {
+          mark.classList.add("land");
+          setTimeout(() => mark.classList.remove("land"), 400);
+        }
+      }, i * STEP_MS)
+    );
+    timers.push(
+      setTimeout(() => {
+        this._moving.delete(id);
+        const cell = this.cells?.get(id);
+        if (cell && this.root) this.placeUnit(unit, cell);
+      }, path.length * STEP_MS + 60)
+    );
+    this._moving.set(id, timers);
+  }
+
+  clearMoves() {
+    for (const timers of this._moving?.values() ?? []) timers.forEach(clearTimeout);
+    this._moving?.clear();
+  }
+
+  /* Picking a path: the GM may move any unit at any time, a player only their own character on its turn. */
+
+  canMove(token) {
+    if (!this.grid || !token) return false;
+    if (game.user.isGM) return true;
+    return !!token.isOwner && !!this._activeId && this._activeId === token.id;
+  }
+
+  movable() {
+    const out = [];
+    for (const [id, info] of this.entries) {
+      const token = this.scene.tokens.get(id);
+      if (info.unit && token && this.canMove(token) && (!token.hidden || game.user.isGM)) out.push(token);
+    }
+    return out;
+  }
+
+  startMove() {
+    if (this.mv || !this.grid) return;
+    const list = this.movable();
+    if (!list.length) return this.showMessage(t("JRPGBATTLE.Grid.NoMover"));
+    const pick = list.find((tk) => tk.id === this._activeId) ?? (list.length === 1 ? list[0] : null);
+    this.mv = { id: pick?.id ?? null, path: [] };
+    this._mvKey = (e) => {
+      if (e.target?.closest?.("input, textarea, select, [contenteditable]")) return;
+      if (e.key === "Enter") this.confirmMove();
+      else if (e.key === "Escape") this.cancelMove();
+      else if (e.key === "Backspace") this.undoMove();
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    document.addEventListener("keydown", this._mvKey, true);
+    this.root.classList.add("jrpg-moving");
+    this.refreshMoveUI();
+  }
+
+  cancelMove() {
+    if (this._mvKey) document.removeEventListener("keydown", this._mvKey, true);
+    this._mvKey = null;
+    this.mv = null;
+    this.root?.classList.remove("jrpg-moving");
+    this.refreshMoveUI();
+  }
+
+  undoMove() {
+    if (!this.mv) return;
+    this.mv.path.pop();
+    this.refreshMoveUI();
+  }
+
+  /** A click while picking a path: choose who moves, or add the clicked square to the path. */
+  onMoveClick(ev) {
+    if (ev.target.closest(".jrpg-ui")) return;
+    const g = this.grid;
+    const node = ev.target.closest(".jrpg-unit[data-token]");
+    let cell = null;
+    if (node) {
+      const id = node.dataset.token;
+      const token = this.scene.tokens.get(id);
+      if (this.canMove(token) && id !== this.mv.id && (!this.mv.id || !this.mv.path.length)) {
+        this.mv = { id, path: [] };
+        return this.refreshMoveUI();
+      }
+      cell = this.cells.get(id);
+    } else {
+      const rect = this.stage.getBoundingClientRect();
+      const x = ((ev.clientX - rect.left) / rect.width) * 100;
+      const y = ((ev.clientY - rect.top) / rect.height) * 100;
+      cell = g.at(x, y);
+    }
+    if (!cell) return;
+    if (!this.mv.id) return this.showMessage(t("JRPGBATTLE.Grid.Pick"));
+    const last = this.mv.path.at(-1) ?? this.cells.get(this.mv.id);
+    if (last && last.c === cell.c && last.r === cell.r) return;
+    this.mv.path.push({ c: cell.c, r: cell.r });
+    this.refreshMoveUI();
+  }
+
+  /** Concludes the path: the token is saved in its last square and every screen blinks it along the way. */
+  async confirmMove() {
+    const mv = this.mv;
+    if (!mv) return;
+    const token = this.scene.tokens.get(mv.id);
+    if (!token || !mv.path.length) return this.showMessage(t("JRPGBATTLE.Grid.NoPath"));
+    const end = mv.path.at(-1);
+    const taken = [...this.entries].some(([id, info]) => {
+      const tk = this.scene.tokens.get(id);
+      const c = this.cells.get(id);
+      return id !== mv.id && info.unit && tk && (!tk.hidden || game.user.isGM) && c && c.c === end.c && c.r === end.r;
+    });
+    if (taken) return this.showMessage(t("JRPGBATTLE.Grid.Occupied"));
+    const move = { id: foundry.utils.randomID(), path: mv.path.map(({ c, r }) => ({ c, r })) };
+    this.cancelMove();
+    try {
+      await token.update({ [`flags.${MODULE_ID}.cell`]: { c: end.c, r: end.r }, [`flags.${MODULE_ID}.move`]: move });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | could not move the token`, err);
+      ui.notifications.warn(t("JRPGBATTLE.Grid.NoPermission"));
+    }
+  }
+
+  /** Marks the mover, its start and the picked squares on the grid, and updates the controls. */
+  refreshMoveUI() {
+    const mv = this.mv;
+    for (const [id, info] of this.entries) info.unit?.classList.toggle("is-mover", !!mv && mv.id === id);
+    if (this.gridFx) {
+      const start = mv?.id ? this.cells?.get(mv.id) : null;
+      this.gridFx.querySelectorAll("[data-c]").forEach((i) => {
+        const c = Number(i.dataset.c);
+        const r = Number(i.dataset.r);
+        const steps = mv ? mv.path.flatMap((p, n) => (p.c === c && p.r === r ? [n + 1] : [])) : [];
+        i.classList.toggle("start", !!start && start.c === c && start.r === r);
+        i.classList.toggle("step", steps.length > 0);
+        const label = i.querySelector("b, .mk");
+        if (label) label.textContent = steps.join(",");
+      });
+    }
+    if (this.mvLive) {
+      this.mvLive.hidden = !mv;
+      if (mv) {
+        const name = mv.id ? this.scene.tokens.get(mv.id)?.name ?? "" : "";
+        this.mvText.textContent = mv.id ? t("JRPGBATTLE.Grid.Moving", { name }) : t("JRPGBATTLE.Grid.Pick");
+      }
+    }
+    this.updateMoveBar();
+  }
+
+  /** Shows the Move button when there is something the user can move; ends a path that is no longer allowed. */
+  updateMoveBar() {
+    if (!this.mvBtn) return;
+    if (this.mv?.id && !this.canMove(this.scene.tokens.get(this.mv.id))) {
+      this.cancelMove();
+      return;
+    }
+    this.mvBtn.hidden = !!this.mv || !this.movable().length;
   }
 
   onDblClick(ev) {

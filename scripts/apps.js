@@ -1,6 +1,6 @@
 import { MODULE_ID, t, esc, route, getBackdrops, allBackdrops, backdropKind } from "./const.js";
 import { STOCK_KEYS, stockUrl } from "./stock.js";
-import { getSetup, saveSetup, autoRoster, startBattle, endBattle, victoryBattle, getActive } from "./manager.js";
+import { getSetup, saveSetup, autoRoster, startBattle, endBattle, victoryBattle, getActive, addToBattle } from "./manager.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 
@@ -359,7 +359,13 @@ export class BattleSetup extends ApplicationV2 {
           <label>${esc(t("JRPGBATTLE.Setup.Backdrop"))}
             <select data-field="backdropId">${backdropOptions(backdrops, selectedBackdrop)}</select></label>
           <label>${esc(t("JRPGBATTLE.Setup.Layout"))}
-            <select data-field="layout">${opt("ff", t("JRPGBATTLE.Layout.ff"), s.layout)}${opt("dq", t("JRPGBATTLE.Layout.dq"), s.layout)}</select></label>
+            <select data-field="layout">${opt("ff", t("JRPGBATTLE.Layout.ff"), s.layout)}${opt("dq", t("JRPGBATTLE.Layout.dq"), s.layout)}${opt("grid", t("JRPGBATTLE.Layout.grid"), s.layout)}${opt("hex", t("JRPGBATTLE.Layout.hex"), s.layout)}</select></label>
+          <label class="jrpg-gridopts"${s.layout === "grid" || s.layout === "hex" ? "" : " hidden"}>${esc(t("JRPGBATTLE.Setup.Grid"))}
+            <span class="jrpg-gridnums">
+              <input type="number" data-num="gridCols" min="3" max="16" step="1" value="${esc(s.gridCols)}"> ${esc(t("JRPGBATTLE.Setup.GridCols"))}
+              <input type="number" data-num="gridRows" min="2" max="10" step="1" value="${esc(s.gridRows)}"> ${esc(t("JRPGBATTLE.Setup.GridRows"))}
+            </span>
+            <small class="notes">${esc(t("JRPGBATTLE.Setup.GridHexHint"))}</small></label>
           <label>${esc(t("JRPGBATTLE.Setup.Transition"))}
             <select data-field="transition">${["random", "flash", "swirl", "mosaic"].map((k) => opt(k, t(`JRPGBATTLE.Transition.${k}`), s.transition)).join("")}</select></label>
         </div>
@@ -405,6 +411,16 @@ export class BattleSetup extends ApplicationV2 {
     root.querySelectorAll("select[data-field]").forEach((sel) =>
       sel.addEventListener("change", (ev) => {
         this.setup[ev.target.dataset.field] = ev.target.value;
+        if (ev.target.dataset.field === "layout") root.querySelector(".jrpg-gridopts")?.toggleAttribute("hidden", ev.target.value !== "grid" && ev.target.value !== "hex");
+      })
+    );
+
+    root.querySelectorAll("input[data-num]").forEach((input) =>
+      input.addEventListener("change", (ev) => {
+        const f = ev.target.dataset.num;
+        const [lo, hi] = f === "gridCols" ? [3, 16] : [2, 10];
+        this.setup[f] = clamp(parseInt(ev.target.value) || lo, lo, hi);
+        ev.target.value = this.setup[f];
       })
     );
 
@@ -465,5 +481,145 @@ export class BattleSetup extends ApplicationV2 {
     } else if (doc.documentName === "Token" && doc.parent?.id === canvas.scene.id) {
       this.addEntry(listName, { t: "token", id: doc.id });
     }
+  }
+}
+
+/* ================================================================== */
+/*  Add combatants to a battle that is already running (GM)            */
+/* ================================================================== */
+
+async function addNow(entries, side) {
+  const ids = await addToBattle(entries, side);
+  if (ids.length) {
+    const names = ids.map((id) => canvas.scene.tokens.get(id)?.name).filter(Boolean).join(", ");
+    ui.notifications.info(t("JRPGBATTLE.Add.Added", { names, side: t(side === "party" ? "JRPGBATTLE.Add.ToParty" : "JRPGBATTLE.Add.ToEnemies") }));
+  } else if (getActive()) ui.notifications.info(t("JRPGBATTLE.Add.AlreadyIn"));
+  return ids;
+}
+async function addActorTo(event, target) {
+  const side = target.dataset.side;
+  const qty = side === "enemies" ? clamp(parseInt(this.qty) || 1, 1, 20) : 1;
+  await addNow([{ t: "actor", id: target.dataset.id, qty }], side);
+  this.render();
+}
+async function addTokenTo(event, target) {
+  await addNow([{ t: "token", id: target.dataset.id }], target.dataset.side);
+  this.render();
+}
+async function addSelectedTo(event, target) {
+  const entries = canvas.tokens.controlled.map((tk) => ({ t: "token", id: tk.id }));
+  if (!entries.length) return ui.notifications.info(t("JRPGBATTLE.Add.NoneSelected"));
+  await addNow(entries, target.dataset.side);
+  this.render();
+}
+
+export class AddCombatants extends ApplicationV2 {
+  static DEFAULT_OPTIONS = {
+    id: "jrpg-battle-add",
+    classes: ["jrpg-app"],
+    tag: "div",
+    window: { title: "JRPGBATTLE.Add.Title", icon: "fa-solid fa-user-plus", resizable: true },
+    position: { width: 460, height: 560 },
+    actions: { addActorTo, addTokenTo, addSelectedTo }
+  };
+
+  constructor(options = {}) {
+    super(options);
+    this.filter = { text: "", mode: "all" };
+    this.qty = 1;
+  }
+
+  async _renderHTML() {
+    const active = getActive();
+    if (!active || active.state !== "battle") return toFragment(`<div class="jrpg-setup"><p class="notes">${esc(t("JRPGBATTLE.Add.NoBattle"))}</p></div>`);
+    const opt = (value, label, current) => `<option value="${esc(value)}" ${value === current ? "selected" : ""}>${esc(label)}</option>`;
+    const both = (kind, id) => `
+      <button type="button" data-action="${kind}" data-side="party" data-id="${esc(id)}">${esc(t("JRPGBATTLE.Setup.ToParty"))}</button>
+      <button type="button" data-action="${kind}" data-side="enemies" data-id="${esc(id)}">${esc(t("JRPGBATTLE.Setup.ToEnemies"))}</button>`;
+
+    const actors = game.actors.contents
+      .filter((a) => a.visible)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .slice(0, 500)
+      .map((a) => {
+        const proto = a.prototypeToken?.texture?.src;
+        const img = proto && !VIDEO.test(proto) ? proto : a.img;
+        return `<li class="jrpg-actor" data-name="${esc(a.name.toLowerCase())}" data-pc="${a.hasPlayerOwner ? 1 : 0}">
+          ${img ? `<img src="${esc(route(img))}">` : `<span class="jrpg-tok-ph"></span>`}
+          <span class="jrpg-tok-name">${esc(a.name)}</span>${both("addActorTo", a.id)}</li>`;
+      })
+      .join("");
+
+    const there = new Set([...(active.party ?? []), ...(active.enemies ?? [])]);
+    const tokens = canvas.scene.tokens.contents
+      .filter((tk) => !there.has(tk.id) && !tk.getFlag(MODULE_ID, "temp"))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((tk) => {
+        const src = tk.texture?.src && !VIDEO.test(tk.texture.src) ? tk.texture.src : tk.actor?.img;
+        return `<li class="jrpg-actor">
+          ${src ? `<img src="${esc(route(src))}">` : `<span class="jrpg-tok-ph"></span>`}
+          <span class="jrpg-tok-name">${esc(tk.name)}</span>${both("addTokenTo", tk.id)}</li>`;
+      })
+      .join("");
+
+    return toFragment(`
+      <div class="jrpg-setup">
+        <p class="notes">${esc(t("JRPGBATTLE.Add.Hint"))}</p>
+        <section class="jrpg-browser">
+          <header><h3>${esc(t("JRPGBATTLE.Add.SelectedTitle"))}</h3>
+            <div class="jrpg-list-actions">
+              <button type="button" data-action="addSelectedTo" data-side="party"><i class="fa-solid fa-arrow-pointer"></i> ${esc(t("JRPGBATTLE.Setup.ToParty"))}</button>
+              <button type="button" data-action="addSelectedTo" data-side="enemies"><i class="fa-solid fa-arrow-pointer"></i> ${esc(t("JRPGBATTLE.Setup.ToEnemies"))}</button>
+            </div>
+          </header>
+        </section>
+        <section class="jrpg-browser">
+          <header><h3>${esc(t("JRPGBATTLE.Add.Actors"))}</h3>
+            <div class="jrpg-list-actions">
+              <label title="${esc(t("JRPGBATTLE.Setup.Qty"))}">${esc(t("JRPGBATTLE.Add.Qty"))} <input type="number" class="jrpg-addqty" min="1" max="20" value="${esc(this.qty)}" style="width:3.5em"></label>
+              <input type="search" data-browser-text value="${esc(this.filter.text)}" placeholder="${esc(t("JRPGBATTLE.Setup.Filter"))}">
+              <select data-browser-mode>
+                ${opt("all", t("JRPGBATTLE.Setup.FilterAll"), this.filter.mode)}
+                ${opt("pc", t("JRPGBATTLE.Setup.FilterPC"), this.filter.mode)}
+                ${opt("npc", t("JRPGBATTLE.Setup.FilterNPC"), this.filter.mode)}
+              </select>
+            </div>
+          </header>
+          <ul class="jrpg-actor-list">${actors}</ul>
+        </section>
+        <section class="jrpg-browser">
+          <header><h3>${esc(t("JRPGBATTLE.Add.Tokens"))}</h3></header>
+          <ul class="jrpg-actor-list">${tokens || `<li class="notes">${esc(t("JRPGBATTLE.Add.NoTokens"))}</li>`}</ul>
+        </section>
+      </div>`);
+  }
+
+  _replaceHTML(result, content) {
+    content.replaceChildren(result);
+  }
+
+  _onRender() {
+    const root = this.element;
+    const apply = () => {
+      const text = this.filter.text.trim().toLowerCase();
+      root.querySelectorAll(".jrpg-actor[data-name]").forEach((li) => {
+        const okText = !text || li.dataset.name.includes(text);
+        const okMode = this.filter.mode === "all" || (this.filter.mode === "pc") === (li.dataset.pc === "1");
+        li.hidden = !(okText && okMode);
+      });
+    };
+    root.querySelector("[data-browser-text]")?.addEventListener("input", (ev) => {
+      this.filter.text = ev.target.value;
+      apply();
+    });
+    root.querySelector("[data-browser-mode]")?.addEventListener("change", (ev) => {
+      this.filter.mode = ev.target.value;
+      apply();
+    });
+    root.querySelector(".jrpg-addqty")?.addEventListener("change", (ev) => {
+      this.qty = clamp(parseInt(ev.target.value) || 1, 1, 20);
+      ev.target.value = this.qty;
+    });
+    apply();
   }
 }

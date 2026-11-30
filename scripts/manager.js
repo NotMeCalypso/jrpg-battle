@@ -28,7 +28,9 @@ export function getSetup(scene) {
     enemies: normalizeEntries(scene, f.enemies),
     backdropId: f.backdropId ?? "",
     layout: f.layout ?? setting("defaultLayout"),
-    transition: f.transition ?? setting("defaultTransition")
+    transition: f.transition ?? setting("defaultTransition"),
+    gridCols: clamp(parseInt(f.gridCols) || setting("gridCols"), 3, 16),
+    gridRows: clamp(parseInt(f.gridRows) || setting("gridRows"), 2, 10)
   };
 }
 
@@ -38,7 +40,9 @@ export function saveSetup(scene, setup) {
     enemies: setup.enemies,
     backdropId: setup.backdropId,
     layout: setup.layout,
-    transition: setup.transition
+    transition: setup.transition,
+    gridCols: setup.gridCols,
+    gridRows: setup.gridRows
   });
 }
 
@@ -172,10 +176,22 @@ export async function startBattle(opts = {}) {
   let transition = opts.transition ?? setup.transition;
   if (transition === "random") transition = ["flash", "swirl", "mosaic"][Math.floor(Math.random() * 3)];
 
+  const gridCols = clamp(parseInt(opts.gridCols) || setup.gridCols, 3, 16);
+  const gridRows = clamp(parseInt(opts.gridRows) || setup.gridRows, 2, 10);
+  if (layout === "grid" || layout === "hex") {
+    // every battle starts with the units in their starting squares
+    const reset = [...p.ids, ...enemyIds]
+      .filter((id) => scene.tokens.get(id)?.getFlag(MODULE_ID, "cell"))
+      .map((id) => ({ _id: id, [`flags.${MODULE_ID}.-=cell`]: null, [`flags.${MODULE_ID}.-=move`]: null }));
+    if (reset.length) await scene.updateEmbeddedDocuments("Token", reset);
+  }
+
   await scene.setFlag(MODULE_ID, "active", {
     startedAt: Date.now(),
     state: "battle",
     layout,
+    gridCols,
+    gridRows,
     transition,
     backdrop: resolveBackdrop(backdropId),
     party: p.ids,
@@ -206,6 +222,38 @@ export async function endBattle() {
  * Runs on the active GM only; changes are written to the scene flag so every client updates.
  */
 let followChain = Promise.resolve();
+/**
+ * GM: adds combatants to the battle that is running. Entries are the same as in the setup
+ * ({ t: "token", id } or { t: "actor", id, qty }); `side` is "party" or "enemies".
+ * Returns the ids of the tokens that joined.
+ */
+export async function addToBattle(entries, side) {
+  if (!game.user.isGM) return [];
+  const scene = canvas.scene;
+  const active = getActive(scene);
+  if (!active || active.state !== "battle") {
+    ui.notifications.warn(t("JRPGBATTLE.Add.NoBattle"));
+    return [];
+  }
+  const made = await materialize(scene, entries, side === "party" ? "party" : "enemies", { n: 0 });
+  const party = [...(active.party ?? [])];
+  const enemies = [...(active.enemies ?? [])];
+  const there = new Set([...party, ...enemies]);
+  const fresh = made.ids.filter((id) => !there.has(id));
+  (side === "party" ? party : enemies).push(...fresh);
+  if (!fresh.length) return [];
+  // the side is set here, before the combat tracker hears about them, so they land where the GM chose
+  await scene.setFlag(MODULE_ID, "active", { party, enemies, temp: [...(active.temp ?? []), ...made.temp] });
+  if (setting("autoAddToCombat")) {
+    try {
+      await addToCombat(scene, fresh);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | could not add combatants`, err);
+    }
+  }
+  return fresh;
+}
+
 export function followCombatant(combatant, removed = false) {
   if (!game.users.activeGM?.isSelf || !setting("followCombat")) return;
   followChain = followChain
