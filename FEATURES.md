@@ -1,6 +1,6 @@
 # Features
 
-Current version: 0.11.0. Foundry VTT v13+. System agnostic, with Fabula Ultima support built in.
+Current version: 0.13.0. Foundry VTT v13+. System agnostic, with Fabula Ultima support built in.
 
 ## Battle screen
 - Retro 16-bit JRPG battle overlay drawn on top of the current scene (no scene switching).
@@ -40,9 +40,13 @@ Current version: 0.11.0. Foundry VTT v13+. System agnostic, with Fabula Ultima s
 
 ## Command menu (Token Action HUD)
 - JRPG-style command windows built from Token Action HUD's menu for the selected token; works with any system that has a Token Action HUD module, including Fabula Ultima.
+- Fabula Ultima player characters: Fight, Item, Special, one list per class (skills, spells, Arcana and other class abilities, including classes without levels), Effects, Utility (always last).
+- NPCs and other systems: Fight, Skill, Item, Arcana (when present), Special, Effects, Utility (always last).
 - Opens by itself on a turn, or any time by right-click; mouse and keyboard control.
 - Battle-screen targeting for actions and for chat card buttons.
 - Macro API: `game.modules.get("jrpg-battle").api.openCommands()` and `api.commandStatus()`.
+
+- Fabula Ultima: Arcana are listed under their class; choosing one merges or dismisses it (setting the actor's merged Arcanum) and sends its card to the chat.
 
 ## Animated sprites
 - Per-actor sprites for each event: idle, preparing, attack, guard, cast spell, use item, take damage, afflicted, crisis, victory and defeated.
@@ -52,6 +56,11 @@ Current version: 0.11.0. Foundry VTT v13+. System agnostic, with Fabula Ultima s
 - Collapsible events in the sprite editor, plus Collapse all and Expand all.
 - Set up from module settings, the actor sheet header, or the Actors directory context menu.
 - Idle bounce can be switched off.
+
+## Fabula Ultima Arcanum effect (optional, GM setting)
+- When an Arcanist merges with an Arcanum (summon) and when it is dismissed, the Arcanum's art appears in the middle of every player's screen.
+- Two styles: the art itself, or a tarot card with the art as its face (flips face up on summon, flips back on dismissal).
+- Off by default; Fabula Ultima (Project FU) only; works with or without a battle screen. Macro API: `api.previewArcanum()`, `api.showArcanum({ name, img }, mode)` and `api.watchArcanum()` (logs what the system changes, for troubleshooting).
 
 ## Requirements
 - Foundry VTT v13 or newer.

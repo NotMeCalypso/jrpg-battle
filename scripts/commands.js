@@ -1,5 +1,6 @@
 import { setting, t, esc } from "./const.js";
 import { turnAction, turnLabel } from "./turns.js";
+import { isArcanum, mergedId } from "./arcanaData.js";
 
 /* ------------------------------------------------------------------ */
 /*  Command menu                                                        */
@@ -63,6 +64,147 @@ function flatten(group, depth) {
     rows.push(...inner);
   }
   return rows;
+}
+
+/* The command window's lists, in a fixed order and under fixed names. Token Action HUD's own groups are matched by
+   id or English name; anything else goes just before Utility, which is always last. For player characters in
+   Fabula Ultima the abilities (skills, spells, Arcana...) are regrouped by class, see regroupByClass(). */
+const CAT_ORDER = {
+  npc: ["fight", "skill", "item", "arcana", "special", "effects", "other", "utility"],
+  pc: ["fight", "item", "special", "skill", "class", "arcana", "effects", "other", "utility"]
+};
+const CAT_KEYS = {
+  attack: "fight", attacks: "fight", fight: "fight",
+  skill: "skill", skills: "skill",
+  item: "item", items: "item", inventory: "item",
+  action: "special", actions: "special", special: "special",
+  effect: "effects", effects: "effects",
+  utility: "utility", utilities: "utility"
+};
+
+const categoryKey = (c) =>
+  c.group === "class" ? "class" : c.id === "__arcana" ? "arcana" : CAT_KEYS[String(c.id).toLowerCase()] ?? CAT_KEYS[String(c.name).trim().toLowerCase()] ?? "other";
+
+/** Puts the categories in the menu's fixed order and renames the known ones. mode is "pc" or "npc". */
+export function arrangeMenu(categories, mode = "npc") {
+  const order = CAT_ORDER[mode] ?? CAT_ORDER.npc;
+  return categories
+    .map((c, i) => {
+      const key = categoryKey(c);
+      const known = key !== "other" && key !== "arcana" && key !== "class";
+      return { c: known ? { ...c, name: t(`JRPGBATTLE.Command.Cat.${key}`) } : c, key, i };
+    })
+    .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key) || a.i - b.i)
+    .map((x) => x.c);
+}
+
+/* ------------------- Fabula Ultima: abilities grouped by class ------------------- */
+
+// class features that carry no class name of their own are filed by what they are
+const CLASS_BY_FEATURE = [
+  [/arcan/i, "Arcanist"], [/therio|chimer/i, "Chimerist"], [/pilot|vehicle/i, "Pilot"], [/dance/i, "Dancer"],
+  [/verse|tone|chant/i, "Chanter"], [/symbol/i, "Symbolist"], [/ingredient|cook|gourmet/i, "Gourmet"],
+  [/invoc/i, "Invoker"], [/gift|psychic/i, "Mutant"]
+];
+const HEROIC = "\u0001heroic";
+const OTHER = "\u0001other";
+
+/** The class an ability belongs to (whether or not the character has levels in it), or null if it is no ability. */
+function classOf(item) {
+  const own = String(item.system?.class?.value ?? "").trim();
+  if (own) return own;
+  if (item.type === "classFeature") {
+    const kind = `${item.system?.featureType ?? ""} ${item.system?.data?.type ?? ""}`;
+    for (const [re, name] of CLASS_BY_FEATURE) if (re.test(kind) || (name === "Arcanist" && isArcanum(item))) return name;
+    return OTHER;
+  }
+  if (item.type === "heroic") return HEROIC;
+  if (item.type === "skill" || item.type === "spell") return OTHER;
+  return null;
+}
+
+/** The item behind a menu row: Token Action HUD's action id is the item's id (or the last part of its encoded value). */
+function itemOfRow(actor, row) {
+  for (const id of [row.id, ...String(row.value ?? "").split("|").reverse()]) {
+    const item = id ? actor.items.get(id) : null;
+    if (item) return item;
+  }
+  return null;
+}
+
+const arcanaRow = (item, merged) => ({
+  kind: "arcana",
+  id: item.id,
+  name: item.name,
+  on: merged === item.id,
+  info: t(merged === item.id ? "JRPGBATTLE.Command.ArcanaDismiss" : "JRPGBATTLE.Command.ArcanaMerge"),
+  help: t(merged === item.id ? "JRPGBATTLE.Command.ArcanaDismissHelp" : "JRPGBATTLE.Command.ArcanaMergeHelp", { name: item.name })
+});
+
+/** Drops sub-list headings that no longer have an action under them. */
+function dropEmptyHeads(rows) {
+  return rows.filter((r, i) => {
+    if (r.kind !== "head") return true;
+    for (let j = i + 1; j < rows.length && rows[j].kind !== "head"; j++) if (rows[j].kind === "action" || rows[j].kind === "arcana") return true;
+    return false;
+  });
+}
+
+/**
+ * For a Fabula Ultima character: takes every skill, spell, Arcanum and other class ability out of Token Action HUD's
+ * Skill (and other unknown) groups and files it under its class, one list per class, even a class the character has
+ * no levels in. Choosing an Arcanum there merges or dismisses it. Other groups (attacks, items...) stay as they are.
+ */
+export function regroupByClass(categories, actor) {
+  const kept = [];
+  const classes = new Map();
+  const add = (cls, row, type) => {
+    if (!classes.has(cls)) classes.set(cls, []);
+    classes.get(cls).push({ row, type });
+  };
+  for (const cat of categories) {
+    const key = categoryKey(cat);
+    if (key !== "skill" && key !== "other") {
+      kept.push(cat);
+      continue;
+    }
+    const rest = [];
+    for (const row of cat.rows) {
+      if (row.kind !== "action") {
+        rest.push(row);
+        continue;
+      }
+      const item = itemOfRow(actor, row);
+      const cls = item ? classOf(item) : null;
+      if (!cls) rest.push(row);
+      else if (!isArcanum(item)) add(cls, row, item.type);
+      // an Arcanum action only posts a card: the Arcana rows below replace it
+    }
+    const cleaned = dropEmptyHeads(rest);
+    if (cleaned.some((r) => r.kind === "action")) kept.push({ ...cat, rows: cleaned });
+  }
+  const merged = mergedId(actor);
+  for (const item of actor.items.filter(isArcanum)) add(classOf(item) ?? "Arcanist", arcanaRow(item, merged), item.type);
+
+  const owned = actor.items.filter((i) => i.type === "class").map((i) => String(i.name).trim().toLowerCase());
+  const shown = (cls) => (cls === HEROIC ? t("JRPGBATTLE.Command.Type.heroic") : cls === OTHER ? t("JRPGBATTLE.Command.ClassOther") : cls);
+  const typeOrder = ["skill", "spell", "classFeature", "heroic"];
+  const groups = [...classes.entries()]
+    .sort(([a], [b]) => {
+      const rank = (c) => (c === HEROIC ? 2 : c === OTHER ? 3 : 0);
+      const pos = (c) => (owned.indexOf(c.toLowerCase()) < 0 ? 999 : owned.indexOf(c.toLowerCase()));
+      return rank(a) - rank(b) || pos(a) - pos(b) || shown(a).localeCompare(shown(b));
+    })
+    .map(([cls, entries]) => {
+      const types = [...new Set(entries.map((e) => e.type))].sort((a, b) => (typeOrder.indexOf(a) + 1 || 99) - (typeOrder.indexOf(b) + 1 || 99));
+      const rows = [];
+      for (const type of types) {
+        if (types.length > 1) rows.push({ kind: "head", name: t(`JRPGBATTLE.Command.Type.${typeOrder.includes(type) ? type : "other"}`), depth: 0 });
+        rows.push(...entries.filter((e) => e.type === type).map((e) => e.row));
+      }
+      return { id: `__class:${String(cls).toLowerCase()}`, name: shown(cls), group: "class", rows };
+    });
+  return [...kept, ...groups];
 }
 
 /** The HUD's top-level groups as categories; groups with nothing to pick are left out. */
@@ -225,11 +367,82 @@ export class CommandMenu {
   }
 
   setHud(hud) {
-    this.categories = readMenu(hud);
+    this._base = readMenu(hud);
+    this.categories = this.buildMenu(this._base);
     const cat = this.currentCategory();
     if (this.state.view === "items" && !cat) this.state.view = "categories";
     this.state.cursor = this.clampCursor(this.state.cursor);
     this.render();
+  }
+
+  /**
+   * Fabula Ultima: a character with an Arcanum on its sheet gets an "Arcana" list. Choosing one merges with it
+   * (or dismisses it again if it is the one merged), which Token Action HUD's own Arcanum action does not do.
+   */
+  withArcana(categories) {
+    if (!isFabulaUltima()) return categories;
+    const actor = this.screen.scene.tokens.get(this.state?.tokenId)?.actor;
+    const items = actor?.items?.filter?.(isArcanum) ?? [];
+    if (!items.length) return categories;
+    const merged = mergedId(actor);
+    const rows = items.map((item) => arcanaRow(item, merged));
+    return [...categories, { id: "__arcana", name: t("JRPGBATTLE.Command.Arcana"), rows }];
+  }
+
+  /** The menu for this token: abilities by class for a Fabula Ultima character, the usual lists otherwise. */
+  buildMenu(base) {
+    const actor = this.screen.scene.tokens.get(this.state?.tokenId)?.actor;
+    const pc = isFabulaUltima() && actor?.type === "character";
+    return arrangeMenu(pc ? regroupByClass(base, actor) : this.withArcana(base), pc ? "pc" : "npc");
+  }
+
+  refreshArcana() {
+    this.categories = this.buildMenu(this._base ?? this.categories.filter((c) => c.id !== "__arcana" && c.group !== "class"));
+    this.state.cursor = this.clampCursor(this.state.cursor);
+    this.render();
+  }
+
+  /** Merges with an Arcanum, or dismisses it if it is the one merged, and sends its card to the chat. */
+  async toggleArcana(itemId) {
+    const token = this.screen.scene.tokens.get(this.state.tokenId);
+    const actor = token?.actor;
+    const item = actor?.items?.get(itemId);
+    if (!item) return;
+    const dismiss = mergedId(actor) === itemId;
+    const wanted = dismiss ? "" : itemId;
+    try {
+      await actor.update({ "system.equipped.arcanum": wanted });
+      if (mergedId(actor) !== wanted) throw new Error("the merged Arcanum did not change");
+      await this.postArcanumCard(item, actor);
+    } catch (err) {
+      console.warn("jrpg-battle | could not change the Arcanum", err);
+      ui.notifications.warn(t("JRPGBATTLE.Command.ArcanaFailed"));
+    }
+    this.refreshArcana();
+    const after = setting("commandAfterAction");
+    if (after === "close") this.close();
+    else if (after === "menu") {
+      this.state.view = "categories";
+      this.state.cursor = Math.max(0, this.categories.findIndex((c) => c.id === this.state.catId));
+      this.render();
+    }
+  }
+
+  /** The Arcanum's own chat card, as the system posts it; a plain card if the system cannot. */
+  async postArcanumCard(item, actor) {
+    if (typeof item.roll === "function") {
+      try {
+        await item.roll();
+        return;
+      } catch (err) {
+        console.warn("jrpg-battle | the system could not post the Arcanum card", err);
+      }
+    }
+    const description = item.system?.description ?? item.system?.data?.description ?? "";
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor }),
+      content: `<div class="jrpg-arcanum-card"><h3>${esc(item.name)}</h3>${typeof description === "string" ? description : ""}</div>`
+    });
   }
 
   /** Token Action HUD rebuilt (an action was used, stats changed...): refresh in place. */
@@ -299,7 +512,7 @@ export class CommandMenu {
     const row = rows[this.state.cursor];
     if (!row) return;
     if (row.kind === "cat") this.enterCategory(row.id);
-    else if (row.kind === "action") this.el?.querySelector?.(`[data-i="${this.state.cursor}"]`)?.click?.();
+    else if (row.kind === "action" || row.kind === "arcana") this.el?.querySelector?.(`[data-i="${this.state.cursor}"]`)?.click?.();
   }
 
   /* ------------------------------ using one ------------------------------ */
@@ -327,6 +540,8 @@ export class CommandMenu {
     if (cmd === "back") return this.back();
     const cat = ev.target.closest("[data-cat]");
     if (cat) return this.enterCategory(cat.dataset.cat);
+    const arcana = ev.target.closest("[data-arcana]");
+    if (arcana) return this.toggleArcana(arcana.dataset.arcana);
     if (ev.target.closest('[data-part="actionButton"]')) this.run(ev);
   }
 
@@ -335,6 +550,8 @@ export class CommandMenu {
     ev.preventDefault();
     ev.stopPropagation();
     if (ev.target.closest('[data-part="actionButton"]')) hudManager()?.handleHudEvent("clickAction", ev);
+    const arcana = ev.target.closest("[data-arcana]");
+    if (arcana) this.screen.scene.tokens.get(this.state.tokenId)?.actor?.items?.get(arcana.dataset.arcana)?.sheet?.render(true);
   }
 
   onOver(ev) {
@@ -417,6 +634,10 @@ export class CommandMenu {
           if (r.kind === "cat") {
             return `<button type="button" class="jrpg-cmd-item${cursor}" data-cat="${esc(r.id)}" data-i="${i}">` +
               `<span class="jrpg-cmd-hand">▶</span><span class="jrpg-cmd-name">${esc(r.name)}</span><span class="jrpg-cmd-info">›</span></button>`;
+          }
+          if (r.kind === "arcana") {
+            return `<button type="button" class="jrpg-cmd-item${cursor}${r.on ? " is-on" : ""}" data-arcana="${esc(r.id)}" data-i="${i}">` +
+              `<span class="jrpg-cmd-hand">▶</span><span class="jrpg-cmd-name">${esc(r.name)}</span><span class="jrpg-cmd-info">${esc(r.info)}</span></button>`;
           }
           // The attributes below are what Token Action HUD reads to find and run the action.
           return `<button type="button" class="jrpg-cmd-item tah-action-button${cursor}${r.on ? " is-on" : ""}" ` +

@@ -973,3 +973,190 @@ body.jrpg-hide-ui #pause { display: none !important; }
   pointer-events: none;
 }
 .jrpg-gridfx g.step .mk { display: block; }
+
+/* ------------------------- Fabula Ultima: Arcanum effect ------------------------- */
+.jrpg-arc {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  overflow: hidden;
+  animation: jrpg-arc-veil var(--arc-ms, 4s) ease-in-out 1 both;
+}
+@keyframes jrpg-arc-veil {
+  0% { background: rgba(5, 3, 15, 0); }
+  12%, 78% { background: rgba(5, 3, 15, 0.62); }
+  100% { background: rgba(5, 3, 15, 0); }
+}
+.jrpg-arc > * { position: absolute; }
+.jrpg-arc-rays {
+  width: 190vmax;
+  height: 190vmax;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 236, 170, 0.22) 0deg 5deg, rgba(255, 236, 170, 0) 5deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 0%, transparent 38%);
+  mask: radial-gradient(circle, #000 0%, transparent 38%);
+  animation: jrpg-arc-rays var(--arc-ms, 4s) ease-out 1 both;
+}
+@keyframes jrpg-arc-rays {
+  0% { opacity: 0; transform: rotate(0deg) scale(0.2); }
+  18% { opacity: 1; }
+  80% { opacity: 0.8; }
+  100% { opacity: 0; transform: rotate(40deg) scale(1.1); }
+}
+.jrpg-arc-glow {
+  width: 62vmin;
+  height: 62vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 244, 200, 0.95) 0%, rgba(255, 196, 90, 0.5) 38%, rgba(255, 160, 40, 0) 70%);
+  animation: jrpg-arc-glow var(--arc-ms, 4s) ease-out 1 both;
+}
+@keyframes jrpg-arc-glow {
+  0% { opacity: 0; transform: scale(0.1); }
+  10% { opacity: 1; transform: scale(1.5); }
+  30% { opacity: 0.55; transform: scale(1); }
+  85% { opacity: 0.5; }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+.jrpg-arc-caption {
+  bottom: 7vh;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2em;
+  color: #fff6d8;
+  text-shadow: 0 0 12px #ffb84a, 0 2px 0 #000;
+  animation: jrpg-arc-caption var(--arc-ms, 4s) ease-out 1 both;
+}
+.jrpg-arc-caption b { font-size: clamp(22px, 4.5vmin, 54px); letter-spacing: 0.14em; text-transform: uppercase; }
+.jrpg-arc-caption small { font-size: clamp(12px, 2.2vmin, 24px); letter-spacing: 0.4em; text-transform: uppercase; opacity: 0.85; }
+@keyframes jrpg-arc-caption {
+  0%, 25% { opacity: 0; transform: translateY(2vh); }
+  40%, 80% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+
+/* style: the art itself */
+.jrpg-arc-art {
+  height: min(72vh, 90vw);
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 3vmin rgba(255, 200, 100, 0.8));
+}
+.jrpg-arc-art img { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: auto; }
+.jrpg-arc-summon .jrpg-arc-art { animation: jrpg-arc-in var(--arc-ms, 4s) cubic-bezier(0.2, 0.9, 0.2, 1) 1 both; }
+.jrpg-arc-dismiss .jrpg-arc-art { animation: jrpg-arc-out var(--arc-ms, 3.6s) ease-in 1 both; }
+@keyframes jrpg-arc-in {
+  0% { opacity: 0; transform: scale(0.15) rotate(-8deg); filter: brightness(4) blur(2.5vmin) drop-shadow(0 0 3vmin #fff); }
+  14% { opacity: 1; transform: scale(1.12) rotate(1deg); filter: brightness(2) blur(0.4vmin) drop-shadow(0 0 4vmin #ffd37a); }
+  26% { transform: scale(1); filter: brightness(1) drop-shadow(0 0 3vmin rgba(255, 200, 100, 0.8)); }
+  78% { opacity: 1; transform: scale(1.03); }
+  100% { opacity: 0; transform: scale(1.18); filter: brightness(1.8) blur(1.5vmin); }
+}
+@keyframes jrpg-arc-out {
+  0% { opacity: 0; transform: scale(1.1); filter: brightness(3); }
+  10%, 38% { opacity: 1; transform: scale(1); filter: brightness(1.4) drop-shadow(0 0 4vmin #fff); }
+  100% { opacity: 0; transform: scale(0.05) rotate(24deg); filter: brightness(4) blur(3vmin); }
+}
+
+/* style: tarot card with the art as its face */
+.jrpg-tarot {
+  --h: min(80vh, 150vw);
+  height: var(--h);
+  width: calc(var(--h) * 0.58);
+  perspective: 160vmin;
+}
+.jrpg-tarot-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 0 3vmin rgba(255, 200, 100, 0.8));
+}
+.jrpg-arc-summon .jrpg-tarot-inner { animation: jrpg-tarot-in var(--arc-ms, 4s) cubic-bezier(0.25, 0.9, 0.25, 1) 1 both; }
+.jrpg-arc-dismiss .jrpg-tarot-inner { animation: jrpg-tarot-out var(--arc-ms, 3.6s) cubic-bezier(0.6, 0, 0.8, 0.4) 1 both; }
+@keyframes jrpg-tarot-in {
+  0% { opacity: 0; transform: scale(0.2) rotateY(180deg) rotateZ(-14deg); }
+  12% { opacity: 1; transform: scale(1.05) rotateY(180deg) rotateZ(2deg); }
+  22% { transform: scale(1) rotateY(180deg) rotateZ(0); }
+  46% { transform: scale(1.04) rotateY(0deg); filter: brightness(1.8) drop-shadow(0 0 5vmin #ffe9a8); }
+  58% { transform: scale(1) rotateY(0deg); filter: brightness(1) drop-shadow(0 0 3vmin rgba(255, 200, 100, 0.8)); }
+  80% { opacity: 1; transform: scale(1.02) rotateY(0deg); }
+  100% { opacity: 0; transform: scale(1.15) rotateY(0deg); }
+}
+@keyframes jrpg-tarot-out {
+  0% { opacity: 0; transform: scale(1.1) rotateY(0deg); }
+  10%, 24% { opacity: 1; transform: scale(1) rotateY(0deg); filter: brightness(1.4) drop-shadow(0 0 4vmin #fff); }
+  54% { transform: scale(1.02) rotateY(180deg); filter: brightness(1) drop-shadow(0 0 3vmin rgba(255, 200, 100, 0.8)); }
+  100% { opacity: 0; transform: scale(0.05) rotateY(180deg) rotateZ(28deg); filter: brightness(4) blur(2.5vmin); }
+}
+.jrpg-tarot-face,
+.jrpg-tarot-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 3.2% / 2%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-sizing: border-box;
+}
+.jrpg-tarot-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5% 6% 5%;
+  background: linear-gradient(160deg, #f4e6bd, #d9bf80 55%, #bf9f56);
+  border: 0.8vmin solid #2a1b4d;
+  box-shadow: inset 0 0 0 0.35vmin #e2b84a, inset 0 0 0 0.9vmin #2a1b4d, inset 0 0 4vmin rgba(80, 40, 0, 0.45);
+  color: #2a1b4d;
+}
+.jrpg-tarot-star { font-size: 3.2vmin; line-height: 1; color: #8a5a00; margin-bottom: 1.2%; }
+.jrpg-tarot-art {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border: 0.5vmin solid #2a1b4d;
+  box-shadow: 0 0 0 0.3vmin #e2b84a, inset 0 0 2vmin rgba(0, 0, 0, 0.5);
+  background: #120a26;
+}
+.jrpg-tarot-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.jrpg-tarot-title {
+  margin-top: 3%;
+  width: 100%;
+  padding: 2.4% 3%;
+  text-align: center;
+  font-size: clamp(14px, 3vmin, 34px);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  background: #2a1b4d;
+  color: #f7e3a3;
+  border-radius: 0.6vmin;
+  box-shadow: 0 0 0 0.3vmin #e2b84a;
+}
+.jrpg-tarot-back {
+  transform: rotateY(180deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0.8vmin solid #e2b84a;
+  background:
+    radial-gradient(circle at 50% 50%, #5b2f9a 0 10%, transparent 11%),
+    repeating-conic-gradient(from 0deg at 50% 50%, #2a1b4d 0deg 15deg, #3b2670 15deg 30deg);
+  box-shadow: inset 0 0 0 1vmin #2a1b4d, inset 0 0 0 1.4vmin #e2b84a, inset 0 0 6vmin rgba(0, 0, 0, 0.6);
+}
+.jrpg-tarot-back span { font-size: 18vmin; line-height: 1; color: #f7e3a3; text-shadow: 0 0 3vmin #ffb84a; }
+
+@media (prefers-reduced-motion: reduce) {
+  .jrpg-arc-rays { display: none; }
+  .jrpg-arc-summon .jrpg-arc-art, .jrpg-arc-dismiss .jrpg-arc-art { animation: jrpg-arc-fade var(--arc-ms, 3.6s) ease-in-out 1 both; }
+  .jrpg-arc-summon .jrpg-tarot-inner, .jrpg-arc-dismiss .jrpg-tarot-inner { animation: jrpg-arc-fade var(--arc-ms, 3.6s) ease-in-out 1 both; }
+  .jrpg-arc-dismiss .jrpg-tarot-inner { transform: rotateY(0deg); }
+  @keyframes jrpg-arc-fade { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
+}

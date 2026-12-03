@@ -167,6 +167,14 @@
       "gridOpacity": {
         "Name": "Grid Opacity",
         "Hint": "Tactical Grid layout: how visible the grid lines are, from faint to solid. Personal setting; applies to a battle screen that is already open."
+      },
+      "arcanumEnabled": {
+        "Name": "Fabula Ultima: Arcanum Summon Effect",
+        "Hint": "When an Arcanist merges with an Arcanum, its art appears dramatically in the middle of every player's screen, and again when it is dismissed. Fabula Ultima (Project FU) only. Try it with game.modules.get(\"jrpg-battle\").api.previewArcanum() after selecting an Arcanist's token."
+      },
+      "arcanumStyle": {
+        "Name": "Arcanum Effect Style",
+        "Hint": "Show the Arcanum's art as it is, or as the face of a tarot card."
       }
     },
     "Backdrop": {
@@ -286,7 +294,29 @@
       "Target": "Target: {names}",
       "NoTarget": "No target (click a token)",
       "Back": "Back",
-      "Close": "Close"
+      "Close": "Close",
+      "Arcana": "Arcana",
+      "ArcanaMerge": "Merge",
+      "ArcanaDismiss": "Dismiss",
+      "ArcanaMergeHelp": "Merge with {name}. Its card is sent to the chat.",
+      "ArcanaDismissHelp": "Dismiss {name}. Its card is sent to the chat.",
+      "ArcanaFailed": "The Arcanum could not be changed.",
+      "Cat": {
+        "fight": "Fight",
+        "skill": "Skill",
+        "item": "Item",
+        "special": "Special",
+        "effects": "Effects",
+        "utility": "Utility"
+      },
+      "ClassOther": "Other",
+      "Type": {
+        "skill": "Skills",
+        "spell": "Spells",
+        "classFeature": "Features",
+        "heroic": "Heroic Skills",
+        "other": "Other"
+      }
     },
     "Turn": {
       "Start": "Start Turn",
@@ -392,6 +422,13 @@
       "AlreadyIn": "They are already in the battle.",
       "ToParty": "party",
       "ToEnemies": "enemies"
+    },
+    "Arcanum": {
+      "Summoned": "Summoned",
+      "Dismissed": "Dismissed",
+      "StyleImage": "The art itself",
+      "StyleTarot": "Tarot card with the art as its face",
+      "PreviewNeedsToken": "Select the Arcanist's token first."
     }
   }
 }

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.13.0
+- Command menu for Fabula Ultima player characters: Fight, Item, Special, then one list per class, Effects, Utility (always last). Skills, spells, Arcana and other class abilities are grouped by class, including classes the character has no levels in. Arcana are listed under their class and merge or dismiss when chosen.
+- NPCs and other systems keep the previous order (Fight, Skill, Item, Arcana, Special, Effects, Utility).
+
+## 0.12.3
+- Command menu: categories are now in a fixed order (Fight, Skill, Item, Arcana when present, Special, Effects, Utility last) and Attack, Items, Action and Effect are renamed Fight, Item, Special and Effects.
+
+## 0.12.2
+- Fabula Ultima: characters with an Arcanum on their sheet get an Arcana list in the command menu. Choosing an Arcanum merges with it (or dismisses it if it is already merged) and sends its card to the chat; the Arcanum effect plays when it is enabled.
+
+## 0.12.1
+- Arcanum effect: detection made more robust. It now compares the Arcanist's merged Arcanum on every actor and item update (both documented field paths, including derived data) instead of looking for one changed field, and also reacts to the Arcanum item's own summoned flag. Added `api.watchArcanum()` to log what the system changes.
+
+## 0.12.0
+- Fabula Ultima: optional Arcanum effect. When an Arcanist is merged with an Arcanum, its art appears dramatically in the middle of every screen, and again when it is dismissed. The GM turns it on in the settings and chooses between the art itself and a tarot card with the art as its face.
+
 ## 0.11.0
 - New layout: Tactical Hex Grid with flat-top hexes. Columns are stacks of hexes side by side, rows are the hexes stacked in each column, odd columns sit half a hex lower. Colour, opacity, token placement, movement and adding combatants work as in the square grid.
 

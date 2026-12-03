@@ -3,6 +3,7 @@ import { manager, startBattle, endBattle, victoryBattle, getSetup, saveSetup, ge
 import { BackdropConfig, BattleSetup, AddCombatants } from "./apps.js";
 import { SpriteManager, openSpriteConfig } from "./sprite-apps.js";
 import { commandBlocker, isFabulaUltima } from "./commands.js";
+import { initArcanum, showArcanum, previewArcanum, watchArcanum } from "./arcanum.js";
 
 function registerSettings() {
   const reg = (key, data) =>
@@ -88,6 +89,12 @@ function registerSettings() {
     scope: "client", type: Number, default: 0.45, range: { min: 0.05, max: 1, step: 0.05 },
     onChange: gridVar("--jrpg-grid-opacity")
   });
+  // Fabula Ultima: Arcanum summon and dismiss effect
+  reg("arcanumEnabled", { scope: "world", type: Boolean, default: false });
+  reg("arcanumStyle", {
+    scope: "world", type: String, default: "image",
+    choices: { image: "JRPGBATTLE.Arcanum.StyleImage", tarot: "JRPGBATTLE.Arcanum.StyleTarot" }
+  });
   reg("showActions", { scope: "world", type: Boolean, default: true });
   reg("hideEnemyNames", { scope: "world", type: Boolean, default: false });
   reg("fontFamily", { scope: "world", type: String, default: '"Courier New", monospace' });
@@ -128,6 +135,12 @@ Hooks.once("init", () => {
     end: endBattle,
     victory: victoryBattle,
     openSetup,
+    /** Fabula Ultima: plays the Arcanum effect. info = { name, img }, mode = "summon" | "dismiss". */
+    showArcanum,
+    /** GM: tries the Arcanum effect on the selected token's Arcanum. */
+    previewArcanum,
+    /** GM: logs what the system changes on an Arcanum summon or dismissal (watchArcanum(false) stops). */
+    watchArcanum,
     /** GM: opens the window to add combatants to the battle that is running. */
     openAddCombatants: () => (game.user.isGM && canvas.scene ? new AddCombatants().render({ force: true }) : null),
     /** GM: adds entries ({ t: "token", id } or { t: "actor", id, qty }) to the running battle; side is "party" or "enemies". */
@@ -151,6 +164,8 @@ Hooks.once("ready", () => {
   ui.notifications.info(t("JRPGBATTLE.Command.FuHint"), { permanent: true });
   game.settings.set(MODULE_ID, "commandHintShown", true);
 });
+
+initArcanum();
 
 Hooks.on("canvasReady", () => manager.sync({ instant: true }));
 Hooks.on("canvasTearDown", () => manager.teardown());
