@@ -1,12 +1,12 @@
 # JRPG Battle Screen: development notes
 
-Archive of v0.13.0. Read this first when iterating on the module in a later session.
+Archive of v0.13.1. Read this first when iterating on the module in a later session.
 
-## Status (v0.13.0)
+## Status (v0.13.1)
 Working as of the latest iteration. Covers:
 Token Action HUD command menu (confirmed working, including Fabula Ultima), on-screen Start/End turn buttons,
 nine stock backdrops, and "Current Scene (darkened)" backdrop. All scripts pass `node --check`; `lang/en.json` is valid JSON.
-Targets Foundry v13+ (ApplicationV2). System agnostic; Fabula Ultima (`projectfu`) is detected, not required.
+Targets Foundry v14 (ApplicationV2). System agnostic; Fabula Ultima (`projectfu`) is detected, not required.
 
 ## File map
 | File | Role |
@@ -22,6 +22,7 @@ Targets Foundry v13+ (ApplicationV2). System agnostic; Fabula Ultima (`projectfu
 | `scripts/sprite-apps.js` | Sprite setup windows: `SpriteManager` (module settings), per-actor config from the sheet header and the Actors directory menu. |
 | `scripts/arcanaData.js` | Shared Arcanum helpers: `mergedId()`, `isArcanum()`, `flagState()`, `artOf()`. |
 | `scripts/arcanum.js` | Fabula Ultima Arcanum effect: watches `system.equipped.arcanum` on actors (`updateActor`) and plays a summon or dismiss overlay (art or tarot card) on every client. |
+| `scripts/targets.js` | Clearing targets: this client's (`clearOwnTargets`) and everyone's (`clearAllTargets`, GM, over the module socket, which `module.json` enables with `"socket": true`). |
 | `scripts/turns.js` | Start/End turn logic. Fabula Ultima uses `combat.startTurn` / `endTurn`; other systems use standard combat. |
 | `scripts/stock.js` | Stock backdrops drawn as SVG (160x90 scene, `HORIZON` constant). Add a backdrop by adding a key to `STOCK_KEYS` and a painter. |
 | `scripts/transitions.js` | `playIn` / `playOut`: flash, mosaic, swirl, none. |
@@ -36,6 +37,7 @@ Targets Foundry v13+ (ApplicationV2). System agnostic; Fabula Ultima (`projectfu
 - Tactical grid (layout `grid`): geometry from `gridGeometry()`; each token's square is saved in `flags.jrpg-battle.cell` and a played move in `flags.jrpg-battle.move` (`{id, path}`), written by the token's owner or the GM, so no socket is needed. Every client animates a new `move.id` on `updateToken`. Unmoved tokens get default squares from `computeCells()`. Starting a battle clears the saved squares.
 - Grid geometries (`rectGeometry`, `hexGeometry` in `screen.js`) each offer `box`, `unit`, `center(c, r)`, `feetY(c, r)` and `at(x, y)`; everything else (placement, path picking, blink animation) goes through them. The hex layers are SVG in stage units (1600 x 900); layout `hex` shares all the `grid` code paths via `isGridLayout()`.
 - Adding combatants mid-battle: `addToBattle()` in `manager.js` materializes the entries, writes the side lists into the `active` flag first and then adds them to the combat, so `followCombatant` finds them already placed. The UI is `AddCombatants` in `apps.js`, opened from the GM bar through `api.openAddCombatants`.
+- Targeting: `BattleScreen.canTarget()` gates clicks (GM or the owner of the active token); `sync()` clears this client's targets whenever the active token changes. `announce()` keeps its own `_announcedId` because `sync()` updates `_activeId` first.
 - Class grouping (Fabula Ultima characters only): `regroupByClass()` in `commands.js` resolves each HUD action row to its item (`itemOfRow`: the row id, or the tail of its encoded value), files skills, spells and class features by `item.system.class.value` (class features without one by `CLASS_BY_FEATURE`), and builds one category per class (`group: "class"`). This assumes Token Action HUD's action id is the item id; rows that cannot be resolved stay in their original group. Owned classes come first.
 - Menu order and names: `arrangeMenu()` in `commands.js` (`CAT_ORDER`, `CAT_KEYS`; names under `JRPGBATTLE.Command.Cat`). Groups are matched by Token Action HUD id or English name; unknown groups sit before Utility.
 - Arcana command: `CommandMenu.withArcana()` appends an Arcana category (rows of kind `arcana`) for Fabula Ultima actors with Arcanum items; `toggleArcana()` writes `system.equipped.arcanum`, checks it stuck, then posts the item's card with `item.roll()` (plain card as fallback).

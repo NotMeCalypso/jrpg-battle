@@ -1,4 +1,4 @@
-# JRPG Battle Screen (Foundry VTT v13+, system agnostic)
+# JRPG Battle Screen (Foundry VTT v14, system agnostic)
 
 A retro 16-bit battle screen drawn as an overlay on top of the current scene. No scene switching.
 
@@ -33,6 +33,9 @@ Participants are added to the combat tracker automatically (you still roll initi
 Temporary tokens are deleted when the battle ends. Both behaviours can be switched off in settings.
 
 The command menu lists its categories in a fixed order. For a **Fabula Ultima player character** it is: **Fight**, **Item**, **Special**, then one list per class, then **Effects**, and **Utility**, which is always last. Every skill, spell, Arcanum and other class ability is filed under its class, even a class the character has no levels in (a Chimerist's monster spells appear under *Chimerist*, for example); choosing one uses it. Classes the character has come first, in the order of their class items, then the other classes alphabetically, then Heroic Skills and Other. When a class has more than one kind of ability (skills, spells, features) they are shown under small headings. Token Action HUD's *Attack*, *Items*, *Action* and *Effect* groups are shown as Fight, Item, Special and Effects. For NPCs and other systems the order is Fight, Skill, Item, Arcana (when present), Special, Effects, Utility; any other group Token Action HUD offers goes just before Utility.
+
+## Targets
+Clicking a token on the battle screen targets it (Shift adds, clicking a target again clears it). **Only the GM and the player whose turn it is can choose targets**; anyone else who clicks gets a short reminder, so one player's target never gets in the way of another player's action. Everybody's targets are cleared at the start of every turn (and when a battle screen opens). The GM bar has a **Clear targets** button that clears everyone's targets at once.
 
 ## Fabula Ultima: Arcana in the command menu
 In a Fabula Ultima game, the Arcana of a character that has them are listed under their class (*Arcanist*) in the command menu. Choosing an Arcanum there merges with it and sends its card to the chat, as the system does when you use it; choosing the Arcanum that is already merged dismisses it and sends its card again. Choosing a different one swaps. The merged Arcanum is shown as *Dismiss*; right-click an Arcanum to open its sheet. (Token Action HUD's own Arcanum action only posts the card; it does not change which Arcanum is merged.) This works with or without the optional Arcanum effect below, which plays whenever the merged Arcanum changes.

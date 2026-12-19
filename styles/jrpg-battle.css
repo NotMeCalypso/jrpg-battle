@@ -1160,3 +1160,58 @@ body.jrpg-hide-ui #pause { display: none !important; }
   .jrpg-arc-dismiss .jrpg-tarot-inner { transform: rotateY(0deg); }
   @keyframes jrpg-arc-fade { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
 }
+
+/* ------------------- Final Fantasy 1 (NES) style layout ------------------- */
+.jrpg-layout-ff1 .jrpg-stage { background: #000; }
+.jrpg-f1-panels, .jrpg-f1-borders { position: absolute; inset: 0; pointer-events: none; }
+.jrpg-f1-box { position: absolute; box-sizing: border-box; border-radius: 1.3cqh; }
+.jrpg-f1-panels .jrpg-f1-box { background: var(--f1-panel, #000); }
+
+/* the frame: a coloured border with a darker line inside it and a black edge outside */
+.jrpg-f1-borders .jrpg-f1-box,
+.jrpg-root.jrpg-layout-ff1 .jrpg-window,
+.jrpg-root.jrpg-layout-ff1 .jrpg-row {
+  border: 0.5cqh solid var(--f1-frame, #f2b84a);
+  border-radius: 1.3cqh;
+  box-shadow: 0 0 0 0.25cqh #000, inset 0 0 0 0.3cqh #000, inset 0 0 0 0.55cqh color-mix(in srgb, var(--f1-frame, #f2b84a) 55%, #000);
+}
+.jrpg-root.jrpg-layout-ff1 .jrpg-window,
+.jrpg-root.jrpg-layout-ff1 .jrpg-row { background: var(--f1-panel, #000); }
+
+/* the party's status boxes down the right side: name, HP, MP */
+.jrpg-layout-ff1 .jrpg-party-list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 4), 1fr); align-content: start; row-gap: 0.8cqh; column-gap: 0; }
+.jrpg-root.jrpg-layout-ff1 .jrpg-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 0.2cqh;
+  padding: 0 2cqh;
+  min-height: 0;
+  font-size: 2.6cqh;
+  line-height: 1.15;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: visible;
+  cursor: pointer;
+}
+.jrpg-layout-ff1 .jrpg-row .jrpg-name { display: flex; align-items: center; overflow: hidden; }
+.jrpg-layout-ff1 .jrpg-row .jrpg-nm { overflow: hidden; text-overflow: ellipsis; }
+.jrpg-layout-ff1 .jrpg-row .jrpg-hp { display: flex; justify-content: space-between; text-align: right; }
+.jrpg-layout-ff1 .jrpg-row .jrpg-hp::before { content: "HP"; opacity: 0.85; }
+.jrpg-layout-ff1 .jrpg-row .jrpg-hp:has(b:empty) { display: none; }
+.jrpg-layout-ff1 .jrpg-row .jrpg-hp i, .jrpg-layout-ff1 .jrpg-row .jrpg-hp em { display: none; }
+.jrpg-layout-ff1 .jrpg-row .jrpg-mp, .jrpg-layout-ff1 .jrpg-row .jrpg-ip { font-size: 0.8em; text-align: right; }
+.jrpg-layout-ff1 .jrpg-row .jrpg-mp:not(:empty)::before { content: "MP "; opacity: 0.85; }
+.jrpg-layout-ff1 .jrpg-row .jrpg-portrait { display: none; }
+.jrpg-layout-ff1 .jrpg-row .jrpg-hand { position: absolute; left: -3.4cqh; top: 50%; transform: translateY(-50%); }
+.jrpg-layout-ff1 .jrpg-row.is-active { box-shadow: 0 0 0 0.25cqh #000, 0 0 1.4cqh var(--f1-frame, #f2b84a), inset 0 0 0 0.3cqh #000, inset 0 0 0 0.55cqh color-mix(in srgb, var(--f1-frame, #f2b84a) 55%, #000); }
+
+/* enemy names under the enemy frame, and the command window beside it */
+.jrpg-layout-ff1 .jrpg-enemy-list { text-align: center; text-transform: uppercase; font-size: 2.8cqh; padding-top: 1.6cqh; }
+.jrpg-layout-ff1 .jrpg-cmd { z-index: 12; }
+
+/* the unit that acts steps a little towards the other side, inside its frame */
+.jrpg-layout-ff1 .jrpg-enemy { --lx: 2.2cqh; }
+.jrpg-layout-ff1 .jrpg-ally { --lx: -2.2cqh; }

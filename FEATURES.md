@@ -1,6 +1,6 @@
 # Features
 
-Current version: 0.13.0. Foundry VTT v13+. System agnostic, with Fabula Ultima support built in.
+Current version: 0.13.1. Foundry VTT v14. System agnostic, with Fabula Ultima support built in.
 
 ## Battle screen
 - Retro 16-bit JRPG battle overlay drawn on top of the current scene (no scene switching).
@@ -38,6 +38,10 @@ Current version: 0.13.0. Foundry VTT v13+. System agnostic, with Fabula Ultima s
 - On-screen action names announced as they happen.
 - Start Turn and End Turn buttons on party rows, in the command window and in the GM bar, for Fabula Ultima and standard Foundry combat.
 
+## Targets
+- Only the GM and the player whose turn it is can choose targets on the battle screen.
+- Targets are cleared for everyone at the start of every turn; the GM has a Clear targets button that clears everyone's at once.
+
 ## Command menu (Token Action HUD)
 - JRPG-style command windows built from Token Action HUD's menu for the selected token; works with any system that has a Token Action HUD module, including Fabula Ultima.
 - Fabula Ultima player characters: Fight, Item, Special, one list per class (skills, spells, Arcana and other class abilities, including classes without levels), Effects, Utility (always last).
@@ -63,5 +67,5 @@ Current version: 0.13.0. Foundry VTT v13+. System agnostic, with Fabula Ultima s
 - Off by default; Fabula Ultima (Project FU) only; works with or without a battle screen. Macro API: `api.previewArcanum()`, `api.showArcanum({ name, img }, mode)` and `api.watchArcanum()` (logs what the system changes, for troubleshooting).
 
 ## Requirements
-- Foundry VTT v13 or newer.
+- Foundry VTT v14.
 - Optional: Token Action HUD Core, and Token Action HUD for Fabula Ultima in Fabula Ultima games (needed for the command menu).

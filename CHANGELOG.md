@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.1
+- Targets: only the GM and the player whose turn it is can choose targets on the battle screen. Targets are cleared for everyone at the start of every turn, and the GM bar has a new Clear targets button that clears everyone's targets.
+- Fixed: the "Name's turn" banner was not shown when the turn changed (a regression from 0.9.0).
+- Foundry VTT v14 is now the supported version.
+
 ## 0.13.0
 - Command menu for Fabula Ultima player characters: Fight, Item, Special, then one list per class, Effects, Utility (always last). Skills, spells, Arcana and other class abilities are grouped by class, including classes the character has no levels in. Arcana are listed under their class and merge or dismiss when chosen.
 - NPCs and other systems keep the previous order (Fight, Skill, Item, Arcana, Special, Effects, Utility).

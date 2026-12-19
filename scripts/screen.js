@@ -1,3 +1,4 @@
+import { clearOwnTargets, clearAllTargets } from "./targets.js";
 import { MODULE_ID, setting, t, esc, route, backdropKind } from "./const.js";
 import { playIn, playOut } from "./transitions.js";
 import { CommandMenu, canCommand, isFabulaUltima } from "./commands.js";
@@ -103,6 +104,112 @@ function bottomSlots(n) {
     x: 50 + (i - (n - 1) / 2) * spacing,
     y: 82,
     size
+  }));
+}
+
+/* ------------------------------------------------------------------ */
+/*  Final Fantasy 1 (NES) layout: a mostly black screen with framed    */
+/*  panels. All numbers are % of the 16:9 stage.                       */
+/* ------------------------------------------------------------------ */
+
+const FF1 = {
+  enemy: { x: 19.6, y: 3, w: 31.8, h: 58.4 }, // enemies (left frame)
+  party: { x: 52.4, y: 3, w: 15.7, h: 58.4 }, // party sprites (right frame, up to 5)
+  stats: { x: 68.9, y: 6.4, w: 11.5, h: 89.8 }, // one box per character: name, HP
+  names: { x: 19.6, y: 61.9, w: 21.9, h: 30.9 }, // enemy names
+  cmd: { x: 42.3, y: 61.9, w: 25.8, h: 30.9 }, // command window
+  stripe: 0.18 // the backdrop stripe: share of the frames' height
+};
+const toCqh = (pctOfWidth) => (pctOfWidth * 16) / 9; // % of the stage width -> cqh (1% of its height)
+
+/** A token that is 2 squares or bigger (or marked so in its flags) counts as medium, anything else as small. */
+const isMedium = (token) => {
+  const flag = token.getFlag?.(MODULE_ID, "size");
+  if (flag === "medium" || flag === "small") return flag === "medium";
+  return Math.max(token.width ?? 1, token.height ?? 1) >= 1.5;
+};
+
+/**
+ * Enemy slots in the left frame: the frame is a 12-unit-high grid; a medium token takes 6x6 units (4 fit), a small
+ * one 4x4 (9 fit) and they can be mixed. If they do not all fit, everything shrinks a step. The group is centred.
+ */
+function ff1EnemySlots(tokens) {
+  const f = FF1.enemy;
+  const pad = 1;
+  const stripeH = f.h * FF1.stripe;
+  const area = { x: toCqh(f.x) + pad * 1.2, w: toCqh(f.w) - pad * 2.4, y: f.y + stripeH + pad, h: f.h - stripeH - pad * 2 };
+  const unit = area.h / 12;
+  const cols = Math.max(12, Math.floor(area.w / unit));
+  const order = [...tokens.keys()].sort((a, b) => Number(isMedium(tokens[b])) - Number(isMedium(tokens[a])) || a - b);
+  for (const [medium, small] of [[6, 4], [4, 3], [3, 2]]) {
+    // first fit, scanning along the rows or down the columns (whichever packs the mix better)
+    let spots = null;
+    let ok = false;
+    for (const byColumn of [false, true]) {
+      const taken = Array.from({ length: 12 }, () => new Array(cols).fill(false));
+      const tried = new Map();
+      ok = true;
+      for (const i of order) {
+        const s = isMedium(tokens[i]) ? medium : small;
+        let at = null;
+        const free = (x, y) => {
+          for (let dy = 0; dy < s; dy++) for (let dx = 0; dx < s; dx++) if (taken[y + dy][x + dx]) return false;
+          return true;
+        };
+        if (byColumn) {
+          for (let x = 0; x + s <= cols && !at; x++) for (let y = 0; y + s <= 12 && !at; y++) if (free(x, y)) at = { x, y, s };
+        } else {
+          for (let y = 0; y + s <= 12 && !at; y++) for (let x = 0; x + s <= cols && !at; x++) if (free(x, y)) at = { x, y, s };
+        }
+        if (!at) {
+          ok = false;
+          break;
+        }
+        for (let dy = 0; dy < at.s; dy++) for (let dx = 0; dx < at.s; dx++) taken[at.y + dy][at.x + dx] = true;
+        tried.set(i, at);
+      }
+      spots = tried;
+      if (ok) break;
+    }
+    if (!ok && medium !== 3) continue;
+    // whatever still did not fit (more than the smallest step holds) is stacked on the first spot
+    for (const i of order) if (!spots.has(i)) spots.set(i, { x: 0, y: 0, s: small });
+    const all = [...spots.values()];
+    const minX = Math.min(...all.map((p) => p.x));
+    const maxX = Math.max(...all.map((p) => p.x + p.s));
+    const minY = Math.min(...all.map((p) => p.y));
+    const maxY = Math.max(...all.map((p) => p.y + p.s));
+    const ox = (cols - (maxX - minX)) / 2 - minX;
+    const oy = (12 - (maxY - minY)) / 2 - minY;
+    return tokens.map((_, i) => {
+      const p = spots.get(i);
+      return {
+        x: ((area.x + (p.x + p.s / 2 + ox) * unit) * 9) / 16,
+        y: area.y + (p.y + p.s / 2 + oy) * unit,
+        size: p.s * unit,
+        fixed: true
+      };
+    });
+  }
+  return [];
+}
+
+/** Party sprites in the right frame, one under the other and against its right edge; room for 5. */
+function ff1AllySlots(n) {
+  const f = FF1.party;
+  const pad = 1;
+  const stripeH = f.h * FF1.stripe;
+  const top = f.y + stripeH + pad;
+  const height = f.h - stripeH - pad * 2;
+  const slots = Math.max(n, 4);
+  const spacing = height / slots;
+  const size = Math.min(spacing * 1.0, toCqh(f.w) - 3);
+  const right = toCqh(f.x + f.w) - 1.8;
+  return Array.from({ length: n }, (_, i) => ({
+    x: ((right - size / 2) * 9) / 16,
+    y: top + ((slots - n) / 2 + i + 0.5) * spacing,
+    size,
+    fixed: true
   }));
 }
 
@@ -293,9 +400,15 @@ export class BattleScreen {
   build() {
     const d = this.data;
     const layout = d.layout === "dq" ? "dq" : "ff";
-    const lower = !!setting("showLowerUI");
+    const ff1 = d.layout === "ff1";
+    const lower = ff1 || !!setting("showLowerUI");
     const root = el("div", `jrpg-root jrpg-pending jrpg-layout-${layout} jrpg-theme-${layout} jrpg-color-${setting("themeColor")}${setting("tokenBounce") ? "" : " jrpg-no-bounce"}`);
     if (!lower) root.classList.add("jrpg-no-lower");
+    if (ff1) {
+      root.classList.add("jrpg-layout-ff1");
+      root.style.setProperty("--f1-frame", setting("ff1FrameColor") || "#f2b84a");
+      root.style.setProperty("--f1-panel", setting("ff1PanelColor") || "#000000");
+    }
     if (isGridLayout(d.layout)) {
       root.classList.add("jrpg-layout-grid", `jrpg-layout-${d.layout}`);
       root.style.setProperty("--jrpg-grid-color", setting("gridColor") || "#ffffff");
@@ -330,7 +443,7 @@ export class BattleScreen {
    */
   applyBackdropMode(root = this.root) {
     const bd = this.data.backdrop;
-    const scene = backdropKind(bd) === "scene";
+    const scene = backdropKind(bd) === "scene" && this.data.layout !== "ff1"; // the stripe cannot show the canvas
     root.classList.toggle("jrpg-scene-bd", scene);
     if (scene) root.style.setProperty("--jrpg-dim", String(clamp(Number(bd.dim ?? 0.35), 0, 0.85)));
     else root.style.removeProperty("--jrpg-dim");
@@ -411,7 +524,8 @@ export class BattleScreen {
   buildContent() {
     const d = this.data;
     const layout = d.layout === "dq" ? "dq" : "ff";
-    const lower = !!setting("showLowerUI");
+    const ff1 = d.layout === "ff1";
+    const lower = ff1 || !!setting("showLowerUI");
     const bd = el("div", "jrpg-backdrop");
     const kind = backdropKind(d.backdrop);
     const img = d.backdrop?.image;
@@ -437,8 +551,26 @@ export class BattleScreen {
     }
     const gridSlot = (tok) => this.gridSlot(this.cells.get(tok.id));
 
+    // Final Fantasy 1 (NES): black screen, framed panels, the backdrop only as a stripe along the top of the frames
+    let ff1Layers = [];
+    if (ff1) {
+      const box = (b, extra = "") => `<div class="jrpg-f1-box" style="left:${b.x}%;top:${b.y}%;width:${b.w}%;height:${b.h}%;${extra}"></div>`;
+      const panels = el("div", "jrpg-f1-panels", box(FF1.enemy) + box(FF1.party));
+      const borders = el("div", "jrpg-f1-borders", box(FF1.enemy) + box(FF1.party));
+      const left = FF1.enemy.x + 0.4;
+      const width = FF1.party.x + FF1.party.w - FF1.enemy.x - 0.8;
+      const gapFrom = ((FF1.enemy.x + FF1.enemy.w - left) / width) * 100;
+      const gapTo = ((FF1.party.x - left) / width) * 100;
+      const mask = `linear-gradient(90deg, #000 ${gapFrom}%, transparent ${gapFrom}%, transparent ${gapTo}%, #000 ${gapTo}%)`;
+      Object.assign(bd.style, {
+        inset: "auto", left: `${left}%`, top: `${FF1.enemy.y + 0.7}%`, width: `${width}%`, height: `${FF1.enemy.h * FF1.stripe - 0.7}%`,
+        backgroundPosition: "center 14%", maskImage: mask, webkitMaskImage: mask
+      });
+      ff1Layers = [panels, borders];
+    }
+
     // enemies
-    const eSlots = isGrid ? [] : enemySlots(layout, enemies.length);
+    const eSlots = isGrid ? [] : ff1 ? ff1EnemySlots(enemies) : enemySlots(layout, enemies.length);
     enemies.forEach((tok, i) => {
       const unit = this.makeUnit(tok, "enemy", isGrid ? gridSlot(tok) : eSlots[i], i);
       field.append(unit);
@@ -446,7 +578,7 @@ export class BattleScreen {
     });
 
     // party sprites (FF layout; DQ shows status boxes instead, unless the lower UI is off)
-    const aSlots = isGrid ? [] : layout === "ff" ? allySlots(party.length) : bottomSlots(party.length);
+    const aSlots = isGrid ? [] : ff1 ? ff1AllySlots(party.length) : layout === "ff" ? allySlots(party.length) : bottomSlots(party.length);
     if (layout === "ff" || !lower) {
       party.forEach((tok, i) => {
         const unit = this.makeUnit(tok, "ally", isGrid ? gridSlot(tok) : aSlots[i], i);
@@ -463,8 +595,14 @@ export class BattleScreen {
       this.enemyList = el("div", "jrpg-window jrpg-enemy-list");
 
       // party status
-      this.partyList = el("div", `jrpg-party-list${layout === "ff" ? " jrpg-window" : ""}`);
-      this.partyList.style.setProperty("--rows", Math.min(Math.max(party.length, 1), 4));
+      this.partyList = el("div", `jrpg-party-list${layout === "ff" && !ff1 ? " jrpg-window" : ""}`);
+      this.partyList.style.setProperty("--rows", ff1 ? Math.max(party.length, 4) : Math.min(Math.max(party.length, 1), 4));
+      if (ff1) {
+        const s = FF1.stats;
+        Object.assign(this.partyList.style, { left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`, right: "auto", bottom: "auto" });
+        const n = FF1.names;
+        Object.assign(this.enemyList.style, { left: `${n.x}%`, top: `${n.y}%`, width: `${n.w}%`, height: `${n.h}%`, right: "auto", bottom: "auto" });
+      }
       party.forEach((tok) => {
         const row = this.makeRow(tok);
         this.partyList.append(row);
@@ -485,6 +623,7 @@ export class BattleScreen {
         <button type="button" class="jrpg-btn" data-act="startcombat" hidden><i class="fa-solid fa-play"></i> ${esc(t("JRPGBATTLE.Screen.StartCombatBtn"))}</button>
         <button type="button" class="jrpg-btn" data-act="addcombatants"><i class="fa-solid fa-user-plus"></i> ${esc(t("JRPGBATTLE.Add.Btn"))}</button>
         <button type="button" class="jrpg-btn" data-act="command"><i class="fa-solid fa-hand-pointer"></i> ${esc(t("JRPGBATTLE.Screen.CommandBtn"))}</button>
+        <button type="button" class="jrpg-btn" data-act="cleartargets"><i class="fa-solid fa-bullseye"></i> ${esc(t("JRPGBATTLE.Target.Clear"))}</button>
         <button type="button" class="jrpg-btn" data-act="endturn" hidden><i class="fa-solid fa-flag-checkered"></i> ${esc(t("JRPGBATTLE.Turn.End"))}</button>
         <button type="button" class="jrpg-btn" data-act="victory"><i class="fa-solid fa-trophy"></i> ${esc(t("JRPGBATTLE.Screen.VictoryBtn"))}</button>
         <button type="button" class="jrpg-btn" data-act="end"><i class="fa-solid fa-person-running"></i> ${esc(t("JRPGBATTLE.Screen.EndBtn"))}</button>`;
@@ -519,10 +658,15 @@ export class BattleScreen {
 
     // command menu (Token Action HUD); keeps its state across roster rebuilds
     if (!this.command) this.command = new CommandMenu(this);
-    ui.append(this.command.mount());
+    const cmdEl = this.command.mount();
+    if (ff1) {
+      const c = FF1.cmd;
+      Object.assign(cmdEl.style, { left: `${c.x}%`, top: `${c.y}%`, width: `${c.w}%`, height: `${c.h}%`, bottom: "auto", right: "auto", maxHeight: "none" });
+    }
+    ui.append(cmdEl);
 
     this.field = field;
-    return [bd, field, ui, this.victory];
+    return ff1 ? [ff1Layers[0], bd, ff1Layers[1], field, ui, this.victory] : [bd, field, ui, this.victory];
   }
 
   makeUnit(token, side, slot, index) {
@@ -530,9 +674,11 @@ export class BattleScreen {
     unit.dataset.token = token.id;
     unit.style.left = `${slot.x}%`;
     // on the grid a token stands in its square, centred and near the bottom line (slot.feet is where its feet are)
-    const f = slot.feet !== undefined
-      ? Math.min(clamp(Math.max(token.width ?? 1, token.height ?? 1), 0.5, 2) ** 0.5, 1.5)
-      : clamp(Math.max(token.width ?? 1, token.height ?? 1), 0.5, 3) ** 0.85;
+    const f = slot.fixed
+      ? 1
+      : slot.feet !== undefined
+        ? Math.min(clamp(Math.max(token.width ?? 1, token.height ?? 1), 0.5, 2) ** 0.5, 1.5)
+        : clamp(Math.max(token.width ?? 1, token.height ?? 1), 0.5, 3) ** 0.85;
     const size = slot.size * f;
     unit._size = size;
     unit.style.top = `${slot.feet !== undefined ? slot.feet - size / 2 : slot.y}%`;
@@ -739,6 +885,9 @@ export class BattleScreen {
     const hideNames = setting("hideEnemyNames") && !game.user.isGM;
     this._turnCombat = inCombat ? combat : null;
     this._activeId = activeId;
+    // every turn starts without targets (and so does a new battle screen)
+    if (this._targetsFor === undefined || this._targetsFor !== activeId) clearOwnTargets();
+    this._targetsFor = activeId;
     if (this.grid) this.refreshCells();
 
     const groups = new Map();
@@ -895,13 +1044,13 @@ export class BattleScreen {
   announce(combat, activeId, initial) {
     const round = combat?.round ?? null;
     if (initial || !setting("announceTurns")) {
-      this._activeId = activeId;
+      this._announcedId = activeId;
       this._round = round;
       return;
     }
-    const turnChanged = activeId && activeId !== this._activeId;
+    const turnChanged = activeId && activeId !== this._announcedId;
     const roundChanged = round !== null && this._round !== null && round !== this._round;
-    this._activeId = activeId;
+    this._announcedId = activeId;
     this._round = round;
     if (this.data.state === "victory" || (!turnChanged && !roundChanged)) return;
     const token = activeId ? this.scene.tokens.get(activeId) : null;
@@ -1050,6 +1199,7 @@ export class BattleScreen {
       if (btn.dataset.act === "addcombatants") api?.openAddCombatants();
       if (btn.dataset.act === "turn") this.doTurn(btn.dataset.token);
       if (btn.dataset.act === "endturn") this.endCurrentTurn();
+      if (btn.dataset.act === "cleartargets") clearAllTargets();
       if (btn.dataset.act === "move") this.startMove();
       if (btn.dataset.act === "mvconfirm") this.confirmMove();
       if (btn.dataset.act === "mvundo") this.undoMove();
@@ -1065,9 +1215,19 @@ export class BattleScreen {
     if (!info || !obj) return;
     // Ctrl / Cmd + click selects a token you own (what a plain click on a party member used to do).
     if ((ev.ctrlKey || ev.metaKey) && obj.isOwner) return void obj.control({ releaseOthers: !ev.shiftKey });
+    // Only the GM and the player whose turn it is can choose targets, so one player's target never gets in the
+    // way of another player's action.
+    if (!this.canTarget()) return void this.showMessage(t("JRPGBATTLE.Target.NotYourTurn"), 1500);
     // A plain click targets, whichever side the token is on, so buffs, heals and attacks can go to anyone
     // (including yourself). Shift adds to the current targets; clicking a target again clears it.
     obj.setTarget(!obj.targeted.has(game.user), { releaseOthers: !ev.shiftKey });
+  }
+
+  /** The GM, or the owner of the token whose turn it is. */
+  canTarget() {
+    if (game.user.isGM) return true;
+    const token = this._activeId ? this.scene.tokens.get(this._activeId) : null;
+    return !!token?.isOwner;
   }
 
   /** Right-click a sprite, status row or turn portrait to open the command menu for it. */

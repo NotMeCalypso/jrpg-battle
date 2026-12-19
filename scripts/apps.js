@@ -359,7 +359,7 @@ export class BattleSetup extends ApplicationV2 {
           <label>${esc(t("JRPGBATTLE.Setup.Backdrop"))}
             <select data-field="backdropId">${backdropOptions(backdrops, selectedBackdrop)}</select></label>
           <label>${esc(t("JRPGBATTLE.Setup.Layout"))}
-            <select data-field="layout">${opt("ff", t("JRPGBATTLE.Layout.ff"), s.layout)}${opt("dq", t("JRPGBATTLE.Layout.dq"), s.layout)}${opt("grid", t("JRPGBATTLE.Layout.grid"), s.layout)}${opt("hex", t("JRPGBATTLE.Layout.hex"), s.layout)}</select></label>
+            <select data-field="layout">${opt("ff", t("JRPGBATTLE.Layout.ff"), s.layout)}${opt("dq", t("JRPGBATTLE.Layout.dq"), s.layout)}${opt("ff1", t("JRPGBATTLE.Layout.ff1"), s.layout)}${opt("grid", t("JRPGBATTLE.Layout.grid"), s.layout)}${opt("hex", t("JRPGBATTLE.Layout.hex"), s.layout)}</select></label>
           <label class="jrpg-gridopts"${s.layout === "grid" || s.layout === "hex" ? "" : " hidden"}>${esc(t("JRPGBATTLE.Setup.Grid"))}
             <span class="jrpg-gridnums">
               <input type="number" data-num="gridCols" min="3" max="16" step="1" value="${esc(s.gridCols)}"> ${esc(t("JRPGBATTLE.Setup.GridCols"))}

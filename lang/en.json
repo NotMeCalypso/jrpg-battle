@@ -4,7 +4,8 @@
       "ff": "Classic Final Fantasy (enemies left, party right)",
       "dq": "Dragon Quest (enemies upper middle, party boxes below)",
       "grid": "Tactical Grid (units move on a grid)",
-      "hex": "Tactical Hex Grid (flat-top hexes)"
+      "hex": "Tactical Hex Grid (flat-top hexes)",
+      "ff1": "Final Fantasy 1 style (black screen, framed panels)"
     },
     "Transition": {
       "random": "Random",
@@ -175,6 +176,14 @@
       "arcanumStyle": {
         "Name": "Arcanum Effect Style",
         "Hint": "Show the Arcanum's art as it is, or as the face of a tarot card."
+      },
+      "ff1FrameColor": {
+        "Name": "FF1 Layout: Frame Colour",
+        "Hint": "Final Fantasy 1 style layout: the colour of the frames around the panels and windows. Personal setting; applies to a battle screen that is already open."
+      },
+      "ff1PanelColor": {
+        "Name": "FF1 Layout: Panel Colour",
+        "Hint": "Final Fantasy 1 style layout: the colour inside the frames (black by default). Personal setting."
       }
     },
     "Backdrop": {
@@ -429,6 +438,10 @@
       "StyleImage": "The art itself",
       "StyleTarot": "Tarot card with the art as its face",
       "PreviewNeedsToken": "Select the Arcanist's token first."
+    },
+    "Target": {
+      "NotYourTurn": "Only the GM and the player whose turn it is can choose targets.",
+      "Clear": "Clear targets"
     }
   }
 }

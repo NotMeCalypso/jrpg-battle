@@ -3,6 +3,7 @@ import { manager, startBattle, endBattle, victoryBattle, getSetup, saveSetup, ge
 import { BackdropConfig, BattleSetup, AddCombatants } from "./apps.js";
 import { SpriteManager, openSpriteConfig } from "./sprite-apps.js";
 import { commandBlocker, isFabulaUltima } from "./commands.js";
+import { initTargetSocket } from "./targets.js";
 import { initArcanum, showArcanum, previewArcanum, watchArcanum } from "./arcanum.js";
 
 function registerSettings() {
@@ -36,7 +37,7 @@ function registerSettings() {
 
   reg("defaultLayout", {
     scope: "world", type: String, default: "ff",
-    choices: { ff: "JRPGBATTLE.Layout.ff", dq: "JRPGBATTLE.Layout.dq", grid: "JRPGBATTLE.Layout.grid", hex: "JRPGBATTLE.Layout.hex" }
+    choices: { ff: "JRPGBATTLE.Layout.ff", dq: "JRPGBATTLE.Layout.dq", ff1: "JRPGBATTLE.Layout.ff1", grid: "JRPGBATTLE.Layout.grid", hex: "JRPGBATTLE.Layout.hex" }
   });
   reg("defaultTransition", {
     scope: "world", type: String, default: "random",
@@ -74,6 +75,12 @@ function registerSettings() {
     scope: "world", type: Boolean, default: true,
     onChange: (on) => document.querySelector(".jrpg-root")?.classList.toggle("jrpg-no-bounce", !on)
   });
+  // Final Fantasy 1 (NES) layout colours (personal settings; an open battle screen follows at once)
+  const colorField = (initial) => (foundry.data.fields?.ColorField ? new foundry.data.fields.ColorField({ nullable: false, initial }) : String);
+  const f1Var = (name) => (value) => document.querySelector(".jrpg-root")?.style.setProperty(name, String(value));
+  reg("ff1FrameColor", { scope: "client", type: colorField("#f2b84a"), default: "#f2b84a", onChange: f1Var("--f1-frame") });
+  reg("ff1PanelColor", { scope: "client", type: colorField("#000000"), default: "#000000", onChange: f1Var("--f1-panel") });
+
   // Tactical grid layout
   reg("gridCols", { scope: "world", type: Number, default: 8, range: { min: 3, max: 16, step: 1 } });
   reg("gridRows", { scope: "world", type: Number, default: 5, range: { min: 2, max: 10, step: 1 } });
@@ -158,6 +165,7 @@ Hooks.once("init", () => {
 
 // In a Fabula Ultima game without the Token Action HUD pair, tell the GM once what unlocks the command menu.
 Hooks.once("ready", () => {
+  initTargetSocket();
   if (!game.user.isGM || !isFabulaUltima() || setting("commandHintShown")) return;
   const blocker = commandBlocker();
   if (blocker !== "NoHud" && blocker !== "NoFuHud") return;
