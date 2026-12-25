@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1
+- Fixed the package: the manifest version and download link now match the release.
+
+## 0.14.0
+- New layout: Final Fantasy 1 style. Black screen with framed panels (frame and panel colours are settings), the backdrop only as a stripe along the top of the frames, enemies on the left (up to 9 small or 4 medium tokens, mixable), up to 5 party sprites on the right, a status box per character, the enemy names and the command window underneath.
+
 ## 0.13.1
 - Targets: only the GM and the player whose turn it is can choose targets on the battle screen. Targets are cleared for everyone at the start of every turn, and the GM bar has a new Clear targets button that clears everyone's targets.
 - Fixed: the "Name's turn" banner was not shown when the turn changed (a regression from 0.9.0).

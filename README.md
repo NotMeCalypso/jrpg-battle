@@ -47,6 +47,14 @@ In a Fabula Ultima (Project FU) game the GM can turn on **Fabula Ultima: Arcanum
 * If nothing appears: make sure the setting is switched on (it is off by default, and it is a GM setting), then try the preview below to check the effect itself. If the preview works but a real summon does not, select the Arcanist's token, run `game.modules.get("jrpg-battle").api.watchArcanum()`, open the browser console (F12), summon or dismiss the Arcanum, and look at what is logged; that shows what Project FU changes. `watchArcanum(false)` switches the logging off.
 * To try it, select an Arcanist's token and run `game.modules.get("jrpg-battle").api.previewArcanum()` (or `previewArcanum("dismiss")`) in the console or a macro. `api.showArcanum({ name, img }, "summon")` shows any art you give it.
 
+## Final Fantasy 1 style layout
+Pick **Final Fantasy 1 style** as the layout (in the setup window, or as the default layout in the module settings) for the look of the NES game: a black screen with framed panels, and the backdrop reduced to a stripe along the top of the frames.
+* **Left frame:** the enemies. Small tokens take a 4-unit square and medium tokens a 6-unit square of a 12-unit grid, so up to **9 small or 4 medium** tokens fit, and the two sizes can be mixed (for example 2 medium and 4 small). If there are more than that, everything shrinks a step so all of them fit. A token counts as medium when it is 1.5 squares or larger; to force a size, set the token's flag, for example `token.setFlag("jrpg-battle", "size", "medium")` (or `"small"`).
+* **Right frame:** the party's sprites, one under the other against the right edge, room for **5** (more are squeezed in).
+* **Right of the frames:** one box per character with name, HP and MP. **Under the frames:** the enemy names on the left and the command window beside it.
+* **Colours:** *FF1 Layout: Frame Colour* and *FF1 Layout: Panel Colour* are personal module settings (they also change a battle screen that is already open). The screen itself stays black.
+* The backdrop shows as a stripe, so a band across the middle of the image (around the horizon) is what you see; the "Current Scene" backdrop cannot be used in this layout and the default backdrop is shown instead. The status windows are always shown in this layout.
+
 ## Tactical grid layout
 Pick **Tactical Grid** (or **Tactical Hex Grid**, see below) as the layout (in the setup window, or as the default layout in the module settings). It works in any game system, Fabula Ultima or not.
 * A grid is drawn on the backdrop in the space between the scenery and the status windows. Every square has the same shape (set under *Grid Square Shape*; 1.78 matches the 16:9 screen) and the grid is made as large as fits, limited by whichever of height or width runs out first.

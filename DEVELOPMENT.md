@@ -1,8 +1,8 @@
 # JRPG Battle Screen: development notes
 
-Archive of v0.13.1. Read this first when iterating on the module in a later session.
+Archive of v0.14.1. Read this first when iterating on the module in a later session.
 
-## Status (v0.13.1)
+## Status (v0.14.1)
 Working as of the latest iteration. Covers:
 Token Action HUD command menu (confirmed working, including Fabula Ultima), on-screen Start/End turn buttons,
 nine stock backdrops, and "Current Scene (darkened)" backdrop. All scripts pass `node --check`; `lang/en.json` is valid JSON.
@@ -37,6 +37,7 @@ Targets Foundry v14 (ApplicationV2). System agnostic; Fabula Ultima (`projectfu`
 - Tactical grid (layout `grid`): geometry from `gridGeometry()`; each token's square is saved in `flags.jrpg-battle.cell` and a played move in `flags.jrpg-battle.move` (`{id, path}`), written by the token's owner or the GM, so no socket is needed. Every client animates a new `move.id` on `updateToken`. Unmoved tokens get default squares from `computeCells()`. Starting a battle clears the saved squares.
 - Grid geometries (`rectGeometry`, `hexGeometry` in `screen.js`) each offer `box`, `unit`, `center(c, r)`, `feetY(c, r)` and `at(x, y)`; everything else (placement, path picking, blink animation) goes through them. The hex layers are SVG in stage units (1600 x 900); layout `hex` shares all the `grid` code paths via `isGridLayout()`.
 - Adding combatants mid-battle: `addToBattle()` in `manager.js` materializes the entries, writes the side lists into the `active` flag first and then adds them to the combat, so `followCombatant` finds them already placed. The UI is `AddCombatants` in `apps.js`, opened from the GM bar through `api.openAddCombatants`.
+- FF1 layout (layout `ff1`, treated as `ff` for the shared code paths): all boxes are the `FF1` constants in `screen.js` (% of the 16:9 stage). `ff1EnemySlots()` first-fit packs tokens on a 12-unit grid (medium 6, small 4; steps down to 4/3 then 3/2), by rows and then by columns, and centres the result; `ff1AllySlots()` stacks the party. The frames are `.jrpg-f1-panels` (under the backdrop stripe) and `.jrpg-f1-borders` (over it); the party list, enemy list and command window are placed with inline styles. Colours come from `--f1-frame` and `--f1-panel`.
 - Targeting: `BattleScreen.canTarget()` gates clicks (GM or the owner of the active token); `sync()` clears this client's targets whenever the active token changes. `announce()` keeps its own `_announcedId` because `sync()` updates `_activeId` first.
 - Class grouping (Fabula Ultima characters only): `regroupByClass()` in `commands.js` resolves each HUD action row to its item (`itemOfRow`: the row id, or the tail of its encoded value), files skills, spells and class features by `item.system.class.value` (class features without one by `CLASS_BY_FEATURE`), and builds one category per class (`group: "class"`). This assumes Token Action HUD's action id is the item id; rows that cannot be resolved stay in their original group. Owned classes come first.
 - Menu order and names: `arrangeMenu()` in `commands.js` (`CAT_ORDER`, `CAT_KEYS`; names under `JRPGBATTLE.Command.Cat`). Groups are matched by Token Action HUD id or English name; unknown groups sit before Utility.
@@ -54,3 +55,6 @@ Targets Foundry v14 (ApplicationV2). System agnostic; Fabula Ultima (`projectfu`
 2. Commit and push to `main`.
 3. Tag the commit `vX.Y.Z` (for example `git tag v0.8.1 && git push origin v0.8.1`). The workflow in `.github/workflows/release.yml` checks the tag against `module.json`, builds `jrpg-battle-vX.Y.Z.zip` (module files at the zip root, as Foundry's installer expects) and attaches it and `module.json` to a GitHub release.
 4. Foundry's manifest URL (`releases/latest/download/module.json`) then serves the new version.
+
+## Before publishing a release
+The tag, `version` and the version in the `download` URL in `module.json` must all agree (the workflow stops otherwise), and the release must have `module.json` and the zip attached: Foundry's manifest link points at `releases/latest/download/module.json`.

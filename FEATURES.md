@@ -1,10 +1,10 @@
 # Features
 
-Current version: 0.13.1. Foundry VTT v14. System agnostic, with Fabula Ultima support built in.
+Current version: 0.14.1. Foundry VTT v14. System agnostic, with Fabula Ultima support built in.
 
 ## Battle screen
 - Retro 16-bit JRPG battle overlay drawn on top of the current scene (no scene switching).
-- Final Fantasy, Dragon Quest, Tactical Grid and Tactical Hex Grid layouts, with window and button colour choices (automatic, blue, black, red, green, dark gray, purple).
+- Final Fantasy, Dragon Quest, Final Fantasy 1 (NES) style, Tactical Grid and Tactical Hex Grid layouts, with window and button colour choices (automatic, blue, black, red, green, dark gray, purple).
 - Party and enemy lists with HP and MP (and IP in Fabula Ultima), status effect icons, targeting hands, and damage and healing numbers.
 - Everyone sees the same screen; the GM starts and ends it.
 - Foundry's own interface is hidden during battle (optional) and restored afterwards.
@@ -14,6 +14,11 @@ Current version: 0.13.1. Foundry VTT v14. System agnostic, with Fabula Ultima su
 - Per-scene setup window: party list, enemy list (with quantities), backdrop, layout and transition, remembered for the scene.
 - Add actors from a searchable Actors browser, by dragging from the sidebar, from selected tokens, all player characters, or auto-detect from tokens on the map.
 - Temporary invisible tokens for actors without one, so the combat tracker works; cleaned up when the battle ends.
+
+## Final Fantasy 1 style layout
+- Black screen with framed panels; frame and panel colours are settings. The backdrop is only a stripe along the top of the frames.
+- Left frame: enemies by size, up to 9 small or 4 medium tokens, mixable (everything shrinks a step if there are more). Right frame: up to 5 party sprites.
+- A status box per character on the right (name, HP, MP); enemy names and the command window underneath.
 
 ## Tactical grid
 - Third layout, available in every game system: a grid of equal rectangles between the scenery and the status windows.
